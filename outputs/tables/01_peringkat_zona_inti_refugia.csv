@@ -1,0 +1,5 @@
+zone,score_mean,score_p90,sh_mean,gamma_mean,dhw16_mean,dhw24_mean,sst24_mean,priority
+Koridor Selat Sagawin & Batanta Utara,60.606,78.868,2.06,3.563,3.153,9.443,30.016,Zona Inti Prioritas I
+Ambang Barat Dampier & Kep. Fam/Penemu,53.001,73.28,3.167,3.571,1.831,7.043,29.98,Zona Inti Prioritas II
+Ambang Timur Dampier (Tanjung Kri–Mansuar–Arborek),42.537,76.368,2.854,2.27,3.372,12.335,30.097,Zona Inti Prioritas II
+Kontrol Rentan: Teluk Mayalibit / Paparan Waigeo Timur,21.996,39.761,3.859,0.415,2.608,12.131,30.287,Zona Penyangga / Pemantauan Ketat

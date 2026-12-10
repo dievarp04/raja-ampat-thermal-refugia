@@ -1,0 +1,5 @@
+threshold_log10,valid_cells,eff_cells,max_cells
+2,769,16,161
+2.3,769,38,198
+2.7,769,110,246
+3,769,149,284

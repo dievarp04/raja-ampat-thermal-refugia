@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+
+<html lang="id">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<meta content="light" name="color-scheme"/>
+<script>
+    try {
+      var savedTheme = localStorage.getItem("raja_theme");
+      document.querySelector('meta[name="color-scheme"]').content = savedTheme || "light";
+    } catch (_) {}
+  </script>
+<title>Raja Ampat | Thermal Refugia Explorer</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Source+Serif+4:ital,wght@0,600;0,700;1,600&amp;display=swap" rel="stylesheet"/>
+<link href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" rel="stylesheet"/>
+<link href="style.css" rel="stylesheet"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="vendor/plotly.min.js"></script>
+<link href="experience.css" rel="stylesheet"/><link href="home.css" rel="stylesheet"/><link href="chapters.css" rel="stylesheet"/></head>
+<body>
+<header class="masthead">
+<div class="masthead-top">
+<div class="brand-lockup"><svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65" viewbox="0 0 24 24"><path d="M2 8c3-4 6-4 10 0s7 4 10 0M2 15c3-4 6-4 10 0s7 4 10 0"></path></svg><div><div class="brand-name">Raja Ampat</div><div class="brand-caption">Thermal Refugia Explorer</div><small id="hdr-kicker">Kajian Oseanografi Pantai · Kelompok 17</small></div></div>
+<div class="header-actions">
+<a class="icon-btn" href="../analysis_actual/index.html" rel="noopener" target="_self" title="Eksplorasi data dan transek">Laut 3D ↗</a>
+<button aria-haspopup="dialog" class="icon-btn" popovertarget="glossary-popover" type="button">
+<svg aria-hidden="true" fill="none" height="15" stroke="currentColor" stroke-width="1.6" viewbox="0 0 16 16" width="15">
+<circle cx="8" cy="8" r="6.5"></circle>
+<path d="M8 7v4.5M8 4.6v.4"></path>
+</svg>
+          Glosarium
+        </button>
+<button aria-label="Ganti tema warna" class="icon-btn" id="theme-toggle" type="button">
+<svg aria-hidden="true" fill="none" height="15" stroke="currentColor" stroke-width="1.6" viewbox="0 0 16 16" width="15">
+<circle cx="8" cy="8" r="3.5"></circle>
+<path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M12.6 3.4l-1 1M4.4 11.6l-1 1"></path>
+</svg>
+<span class="theme-label-dark">Mode Gelap</span>
+<span class="theme-label-light">Mode Terang</span>
+</button>
+</div>
+</div>
+<div class="tablist-wrap">
+<div aria-label="Tahapan kajian oseanografi pantai" id="main-tablist" role="tablist">
+<button aria-selected="true" id="tab-ringkasan" role="tab" type="button"><svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65" viewbox="0 0 24 24"><path d="M3 10l9-7 9 7v10H15v-6H9v6H3z"></path></svg>Beranda</button>
+<button aria-selected="false" id="tab-peta" role="tab" type="button"><svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65" viewbox="0 0 24 24"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16"></path></svg>Eksplorasi peta</button>
+<button aria-selected="false" id="tab-stasiun" role="tab" type="button"><svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65" viewbox="0 0 24 24"><path d="M2 8c3-4 6-4 10 0s7 4 10 0M2 15c3-4 6-4 10 0s7 4 10 0"></path></svg>Dinamika perairan</button>
+<button aria-selected="false" id="tab-prediksi" role="tab" type="button"><svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65" viewbox="0 0 24 24"><path d="M4 20V4M4 20h17M8 15l4-5 4 3 5-8"></path></svg>Hipotesis &amp; hasil</button>
+<button aria-selected="false" id="tab-klaim" role="tab" type="button"><svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65" viewbox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="m7 12 3 3 7-7"></path></svg>Bukti &amp; temuan</button>
+<button aria-selected="false" id="tab-kalkulator" role="tab" type="button"><svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65" viewbox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"></path><circle cx="8" cy="6" fill="currentColor" r="2"></circle><circle cx="16" cy="12" fill="currentColor" r="2"></circle><circle cx="11" cy="18" fill="currentColor" r="2"></circle></svg>Simulator</button>
+<button aria-selected="false" id="tab-skenario" role="tab" type="button"><svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65" viewbox="0 0 24 24"><path d="M5 19V5m0 5h9l5-5m-5 5 5 5M5 16h9l4 4"></path></svg>Skenario</button>
+<button aria-selected="false" id="tab-metode" role="tab" type="button"><svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65" viewbox="0 0 24 24"><path d="M12 6c-3-3-6-3-10-2v15c4-1 7-1 10 2 3-3 6-3 10-2V4c-4-1-7-1-10 2zm0 0v15"></path></svg>Metode &amp; data</button>
+</div>
+</div>
+</header>
+<div aria-label="Glosarium Istilah Oseanografi" id="glossary-popover" popover="auto"><div class="gloss-head"><div><span class="eyebrow">PANDUAN ISTILAH</span><h2>Glosarium</h2></div><button class="seg-btn" popovertarget="glossary-popover" popovertargetaction="hide" type="button">Tutup ×</button></div><label for="gloss-search">Cari istilah</label><input id="gloss-search" placeholder="Misalnya DHW, H3, atau adveksi" type="search"/><p class="small" id="gloss-count"></p><dl id="gloss-list"><div class="gloss-term"><dt>B1</dt><dd>Konsep dan prediksi mekanisme fisis.</dd></div><div class="gloss-term"><dt>B2</dt><dd>Pengolahan data dan kendali mutu.</dd></div><div class="gloss-term"><dt>B3</dt><dd>Perhitungan kuantitatif oseanografi.</dd></div><div class="gloss-term"><dt>B4</dt><dd>Analisis, pemisahan mekanisme dan pengujian klaim.</dd></div><div class="gloss-term"><dt>B5</dt><dd>Rekomendasi, keterbatasan dan kebutuhan pengamatan.</dd></div><div class="gloss-term"><dt>H3</dt><dd>Hari ketiga: tahap penyusunan prediksi teoretis awal kajian.</dd></div><div class="gloss-term"><dt>H8</dt><dd>Hari kedelapan: tahap analisis skenario tambahan.</dd></div><div class="gloss-term"><dt>D2–D11</dt><dd>Kode pengenal kelompok dataset pada kajian ini.</dd></div><div class="gloss-term"><dt>Thermal refugia</dt><dd>Wilayah yang berpotensi memberi perlindungan relatif dari stres panas; bukan jaminan karang bebas pemutihan.</dd></div><div class="gloss-term"><dt>DHW</dt><dd>Degree Heating Weeks: akumulasi stres panas selama 12 minggu (°C-minggu).</dd></div><div class="gloss-term"><dt>Simpson–Hunter (h/U³)</dt><dd>Indikator potensi pengadukan pasut. Nilai lebih rendah umumnya menunjukkan kecenderungan pengadukan lebih kuat; ambang bergantung definisi U dan kondisi lokal.</dd></div><div class="gloss-term"><dt>N²</dt><dd>Indikator kestabilan stratifikasi densitas (s⁻²).</dd></div><div class="gloss-term"><dt>Termoklin</dt><dd>Lapisan dengan perubahan temperatur yang tajam terhadap kedalaman.</dd></div><div class="gloss-term"><dt>z20</dt><dd>Kedalaman isoterm 20 °C, digunakan sebagai proksi termoklin.</dd></div><div class="gloss-term"><dt>Internal tide</dt><dd>Gelombang internal yang dibangkitkan oleh pasut saat berinteraksi dengan stratifikasi dan topografi.</dd></div><div class="gloss-term"><dt>Kritikalitas γ</dt><dd>Rasio kemiringan dasar terhadap kemiringan karakteristik gelombang internal; bukan pengukuran langsung turbulensi.</dd></div><div class="gloss-term"><dt>Adveksi panas</dt><dd>Perubahan suhu akibat perpindahan massa air. Positif: kecenderungan pemanasan; negatif: pendinginan.</dd></div><div class="gloss-term"><dt>Mixing</dt><dd>Pencampuran massa air, termasuk pertukaran vertikal antara lapisan.</dd></div><div class="gloss-term"><dt>Upwelling</dt><dd>Pengangkatan massa air dari lapisan bawah menuju lapisan atas.</dd></div><div class="gloss-term"><dt>Ekman</dt><dd>Respons laut terhadap tegangan angin dan rotasi Bumi; pendekatan klasik terbatas dekat ekuator.</dd></div><div class="gloss-term"><dt>Transek</dt><dd>Garis A–B untuk memeriksa penampang kondisi perairan.</dd></div><div class="gloss-term"><dt>Transpor volume</dt><dd>Laju volume air melintasi penampang; 1 Sv = satu juta m³/s.</dd></div><div class="gloss-term"><dt>Spring–neap</dt><dd>Siklus purnama–perbani, perubahan amplitudo pasut sekitar 15 hari.</dd></div><div class="gloss-term"><dt>Lag-korelasi</dt><dd>Hubungan statistik antara dua deret waktu pada pergeseran waktu tertentu.</dd></div><div class="gloss-term"><dt>SST</dt><dd>Suhu permukaan laut.</dd></div><div class="gloss-term"><dt>Argo</dt><dd>Pelampung pengamat profil suhu dan salinitas laut.</dd></div><div class="gloss-term"><dt>GLORYS12</dt><dd>Reanalisis laut tiga dimensi dengan grid sekitar 9 km.</dd></div></dl></div>
+<main>
+<!-- PANEL 1: RINGKASAN -->
+<section aria-labelledby="tab-ringkasan" id="panel-ringkasan" role="tabpanel" tabindex="0">
+<div class="panel-inner"><div class="refugia-hero"><img alt="Ilustrasi panorama Raja Ampat" class="hero-photo" id="hero-photo" src="panorama_illustration.jpg"/><div class="hero-shade"></div><div class="hero-content"><div class="hero-copy"><div class="hero-kicker">KAJIAN OSEANOGRAFI PANTAI · 2016 &amp; 2024</div><h2>Raja Ampat</h2><div class="hero-subtitle">Thermal Refugia Explorer</div><div class="hero-rule"></div><p>Bisakah arus laut melindungi karang dari panas? Jelajahi peran pasang surut, pencampuran dan dinamika termal untuk mendukung konservasi terumbu karang.</p><div class="hero-actions"><button class="hero-primary" data-goto="1"><svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65" viewbox="0 0 24 24"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16"></path></svg> Mulai Eksplorasi <span>→</span></button><button class="hero-secondary" id="home-guide"><svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65" viewbox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M12 10v7m0-11v1"></path></svg> Panduan</button></div></div><aside class="hero-kpis"><div class="hero-kpi-head"><h3>Ringkasan indikator</h3><label class="hero-year-label" for="hero-year"><span class="sr-only">Tahun kajian</span><select id="hero-year" aria-label="Tahun ringkasan indikator"><option value="2016">2016</option><option value="2024" selected>2024</option></select></label></div><div class="hero-kpi"><svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65" viewbox="0 0 24 24"><path d="M9 15V5a3 3 0 0 1 6 0v10a5 5 0 1 1-6 0zM12 9v9"></path></svg><span>DHW maksimum tahunan <button aria-label="Arti DHW" class="home-help" data-term="DHW" type="button">ⓘ</button></span><strong id="hero-dhw">—</strong></div><div class="hero-kpi"><svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M3 20h18M5 16v-4m5 4V8m5 8V4m5 12V9"/></svg><span>Sel DHW ≥ 4 <button aria-label="Arti DHW" class="home-help" data-term="DHW" type="button">ⓘ</button><small id="hero-dhw-count" class="hero-kpi-sub"></small></span><strong id="hero-dhw-pct">—</strong></div><div class="hero-kpi-divider">Indikator fisik acuan · lintas tahun</div><div class="hero-kpi"><svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65" viewbox="0 0 24 24"><path d="M2 8c3-4 6-4 10 0s7 4 10 0M2 15c3-4 6-4 10 0s7 4 10 0"></path></svg><span>Potensi zona teraduk <button aria-label="Arti Simpson Hunter" class="home-help" data-term="Simpson–Hunter" type="button">ⓘ</button></span><strong id="hero-mix">—</strong></div><div class="hero-kpi"><svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65" viewbox="0 0 24 24"><path d="m2 20 8-15 5 9 3-5 4 11z"></path></svg><span>Topografi superkritis <button aria-label="Arti kritikalitas" class="home-help" data-term="Kritikalitas" type="button">ⓘ</button></span><strong id="hero-gamma">—</strong></div><small>DHW: sel CRW valid, bukan persentase karang. Indikator fisik acuan tidak berubah menurut tahun.</small></aside></div><div class="photo-credit" id="photo-credit">Ilustrasi panorama (AI) · bukan citra observasi.</div></div><div class="home-grid" id="home-explore"><aside class="home-card flow-card"><h3><svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65" viewbox="0 0 24 24"><path d="m12 3 10 5-10 5-10-5zM2 12l10 5 10-5M2 16l10 5 10-5"></path></svg> Alur Kajian</h3><p class="home-caption">Jelajahi hasil kajian secara bertahap.</p><div class="flow-list"><button class="flow-step" data-goto="0"><span class="flow-num">1</span><span><b>Karakteristik awal</b><small>Gambaran masalah dan temuan awal.</small></span><span class="flow-arrow">›</span></button><button class="flow-step" data-goto="1"><span class="flow-num">2</span><span><b>Eksplorasi peta</b><small>Suhu, arus, DHW dan adveksi.</small></span><span class="flow-arrow">›</span></button><button class="flow-step" data-goto="2"><span class="flow-num">3</span><span><b>Dinamika perairan</b><small>Profil, pasut dan pencampuran.</small></span><span class="flow-arrow">›</span></button><button class="flow-step" data-goto="3"><span class="flow-num">4</span><span><b>Hipotesis &amp; hasil</b><small>Bandingkan teori dan data.</small></span><span class="flow-arrow">›</span></button><button class="flow-step" data-goto="4"><span class="flow-num">5</span><span><b>Bukti &amp; temuan</b><small>Uji klaim dan rekomendasi.</small></span><span class="flow-arrow">›</span></button><button class="flow-step" data-goto="5"><span class="flow-num">6</span><span><b>Simulasi &amp; skenario</b><small>Eksperimen kondisi perairan.</small></span><span class="flow-arrow">›</span></button><button class="flow-step" data-goto="7"><span class="flow-num">7</span><span><b>Metode &amp; data</b><small>Sumber, kode dan keterbatasan.</small></span><span class="flow-arrow">›</span></button></div></aside><section class="home-card home-map-card"><div class="home-card-head"><h3><svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65" viewbox="0 0 24 24"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16"></path></svg> Eksplorasi Peta Interaktif</h3><button class="home-link" data-goto="1">Buka peta lengkap ↗</button></div><div class="home-layer-tabs" id="home-layers"><button class="selected" data-layer="SST">Suhu (SST)</button><button data-layer="A">Adveksi panas</button><button data-layer="speed">Arus</button><button data-layer="DHW">DHW</button><button data-layer="Z">Zonasi</button></div><div class="home-map-layout"><div class="home-controls"><label>Tahun<select id="home-year"><option>2016</option><option selected="">2024</option></select></label><label>Bulan<select id="home-month"><option value="0">Januari</option><option value="1">Februari</option><option value="2">Maret</option><option value="3">April</option><option value="4">Mei</option><option value="5">Juni</option><option value="6">Juli</option><option selected="" value="7">Agustus</option><option value="8">September</option><option value="9">Oktober</option><option value="10">November</option><option value="11">Desember</option></select></label><label>Lapisan<select id="home-depth"></select></label><label class="home-check"><input id="home-vector" type="checkbox"/> Vektor arus</label><button class="home-link" id="home-reset">Atur ulang A–B</button><small>Klik dua titik pada peta untuk membuat transek.</small></div><div class="home-map-figure"><canvas aria-label="Peta data oseanografi interaktif, klik titik A dan B" height="450" id="home-map" width="640"></canvas><div aria-live="polite" class="home-caption" id="home-map-info"></div><div class="home-caption" id="home-map-source"></div></div></div></section><div class="home-right"><section class="home-card home-section-card"><div class="home-card-head"><h3><svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65" viewbox="0 0 24 24"><path d="M4 20V4M4 20h17M8 15l4-5 4 3 5-8"></path></svg> Transek &amp; Penampang Vertikal</h3></div><p class="home-caption">Pilih A–B di peta. Penampang mengikuti bulan dan tahun pilihan.</p><div class="home-section-tabs"><button class="selected" data-section-var="T">Suhu</button><button data-section-var="S">Salinitas</button><button data-section-var="speed">Arus</button></div><canvas aria-label="Penampang vertikal aktual sepanjang transek" height="365" id="home-section" width="640"></canvas><div class="home-transect-stats"><div><small>Jarak</small><b id="home-distance">—</b></div><div><small>Luas basah</small><b id="home-area">—</b></div><div><small>Transpor parsial</small><b id="home-transport">—</b></div></div><p class="home-caption" id="home-section-note"></p><a class="home-link" href="../analysis_actual/index.html#actual-1">Buka analisis transek lengkap ↗</a> <a class="home-link" href="../analysis_actual/index.html#actual-0">Eksplorasi Laut 3D ↗</a></section><section class="home-card home-gloss"><div><svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65" viewbox="0 0 24 24"><path d="M12 6c-3-3-6-3-10-2v15c4-1 7-1 10 2 3-3 6-3 10-2V4c-4-1-7-1-10 2zm0 0v15"></path></svg><span><h3>Glosarium</h3><p class="home-caption">Istilah ilmiah dan kode kajian.</p></span></div><button class="home-link" popovertarget="glossary-popover">Lihat glosarium →</button></section></div></div><div class="section-heading"><span class="eyebrow">RINGKASAN KAJIAN</span><h2>Temuan dan kandidat wilayah konservasi</h2><p>Hasil utama untuk pemangku kepentingan, dengan penjelasan mekanisme dan bukti pada tahap berikutnya.</p></div>
+<div class="grid-2">
+<div>
+<div class="card">
+<div class="brief-header">
+<h2 style="margin:0;">Ringkasan untuk BLUD UPTD Raja Ampat</h2>
+<span class="badge ok" id="word-count-badge">Memuat…</span>
+</div>
+<p class="small" style="margin-bottom:10px;">
+                Pertanyaan pemangku kepentingan: <em>“Dalam revisi zonasi, kawasan mana yang harus kami prioritaskan sebagai zona inti karena paling tahan terhadap gelombang panas laut?”</em>
+</p>
+<div class="prose-brief" id="brief-prose"></div>
+</div>
+<div class="card b1-diagram-wrap">
+<div class="brief-header">
+<h3 style="margin:0;">Bagaimana arus memengaruhi suhu laut? (B1)</h3>
+<div aria-label="Pilih jalur mekanisme fisis" class="seg-btns" role="group">
+<button aria-pressed="true" class="seg-btn" id="b1-btn-a" type="button">Jalur A · Pengaduk Refugia</button>
+<button aria-pressed="false" class="seg-btn" id="b1-btn-b" type="button">Jalur B · Adveksi / Berlapis</button>
+</div>
+</div>
+<div id="b1-svg-container"></div>
+<p class="small" id="b1-caption" style="margin-top:8px;"></p>
+</div>
+</div>
+<div>
+<div class="kpi-grid" id="kpi-grid"></div>
+<div class="card">
+<h3 style="margin-top:0;">Kandidat wilayah prioritas (B5)</h3>
+<p class="small">Skor komposit 0–100 menggabungkan efektivitas pengadukan pasut (45%), potensi internal tide superkritis di ambang (25%), dan ketahanan DHW aktual 2016 &amp; 2024 (30%).</p>
+<div aria-label="Tabel peringkat zona inti" class="table-wrapper" id="zone-table-wrap" role="region" tabindex="0"></div>
+</div>
+<div class="card" style="margin-top:14px;">
+<h3 style="margin-top:0;">Stres panas: 2016 dan 2024</h3>
+<div class="chart-box" id="sum-dhw-chart" style="height:260px;border:0;"></div>
+</div>
+</div>
+</div>
+<div class="quick-tools"><a class="quiet-action" href="../analysis_actual/index.html#actual-5">Uji sensitivitas rekomendasi konservasi ↗</a></div><nav aria-label="Navigasi tahap" class="stage-footer"><button class="quiet-action" data-goto="-1" disabled="">← Sebelumnya</button><span>1 / 8</span><button class="primary-action" data-goto="1">Eksplorasi peta →</button></nav></div>
+</section>
+<!-- PANEL 2: PETA INTERAKTIF & ZONASI -->
+<section aria-labelledby="tab-peta" hidden="until-found" id="panel-peta" role="tabpanel">
+<div class="panel-inner"><div class="chapter-banner"><div class="chapter-copy"><div class="chapter-eyebrow">KAJIAN RAJA AMPAT <span>·</span> TAHAP 02 / 08</div><h2>Eksplorasi peta</h2><p>Amati pola spasial Raja Ampat. Pilih parameter, atur waktu, dan klik peta untuk membaca nilai.</p></div><div class="chapter-aside"><svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65" viewbox="0 0 24 24"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16"></path></svg><div><span>Selat Dampier &amp; Raja Ampat tengah</span><strong>2016 &amp; 2024</strong></div><button class="chapter-help" popovertarget="glossary-popover" type="button">? Glosarium</button></div></div>
+<div class="chapter-layout"><aside class="chapter-rail home-card"><h3>Alur kajian</h3><p class="home-caption">Jelajahi tahapan kajian secara berurutan.</p><div class="chapter-flow"><button class="chapter-step" data-goto="0" type="button"><span>01</span><b>Beranda</b></button><button aria-current="step" class="chapter-step is-current" data-goto="1" type="button"><span>02</span><b>Eksplorasi peta</b></button><button class="chapter-step" data-goto="2" type="button"><span>03</span><b>Dinamika perairan</b></button><button class="chapter-step" data-goto="3" type="button"><span>04</span><b>Hipotesis &amp; hasil</b></button><button class="chapter-step" data-goto="4" type="button"><span>05</span><b>Bukti &amp; temuan</b></button><button class="chapter-step" data-goto="5" type="button"><span>06</span><b>Simulator</b></button><button class="chapter-step" data-goto="6" type="button"><span>07</span><b>Skenario</b></button><button class="chapter-step" data-goto="7" type="button"><span>08</span><b>Metode &amp; data</b></button></div><div class="chapter-rail-note"><strong>Panduan halaman</strong><p>Pilih bagian di bawah untuk langsung menuju analisis.</p></div><div class="chapter-jumps"><button data-jump="peta-part-1" type="button">1. Peta dan parameter<span>↓</span></button><button data-jump="peta-part-2" type="button">2. Penampang Selat Dampier<span>↓</span></button><button data-jump="peta-part-3" type="button">3. Perbandingan resolusi<span>↓</span></button></div></aside><div class="chapter-content"><div class="card chapter-tool" style="margin-bottom:15px"><h3 style="margin:0 0 6px">Peta adveksi &amp; transek bebas</h3><p class="small">Eksplorasi bulanan pada grid asli GLORYS, penampang A–B, transpor parsial dan DHW harian.</p><a class="home-link" href="../analysis_actual/index.html">Buka transek bebas ↗</a></div><div class="map-shell chapter-map" data-part="peta-part-1" id="peta-part-1"><aside class="map-sidebar">
+<div class="card ctrl-group">
+<label for="map-layer">Pilih parameter peta</label>
+<select id="map-layer">
+<option value="refugia">8. Rekomendasi Zona Inti Refugia (Skor 0–100)</option>
+<option value="sh_max">2. Simpson–Hunter log₁₀(h/U³) (Front Pasut)</option>
+<option value="gamma_m2">3a. Kekritisan Internal Tide M2 (γ = s/c)</option>
+<option value="gamma_k1">3b. Kekritisan Internal Tide K1 (γ = s/c)</option>
+<option value="h">1. Batimetri BATNAS (~185 m, m)</option>
+<option value="mur_sst">4a. NASA MUR SST 1 km Bulanan (°C)</option>
+<option value="mur_anom">4b. Anomali MUR SST vs Klimatologi (°C)</option>
+<option value="mur_diff">4c. Selisih MUR SST 1 km (2024 − 2016, °C)</option>
+<option value="dhw">5. NOAA CRW DHW 2016 &amp; 2024 (°C-minggu)</option>
+<option value="glorys_t100">6a. GLORYS12 3D — Suhu Termoklin 100 m (°C)</option>
+<option value="glorys_spd0">6b. GLORYS12 3D — Arus Latar Permukaan u,v (m/s)</option>
+<option value="glorys_seabed">6c. GLORYS12 3D — Suhu Dasar Laut / Seabed (°C)</option>
+<option value="ekman_w">7. Upwelling Ekman Formal ASCAT (m/hari)</option>
+</select>
+<div id="map-year-wrap" style="margin-top:10px;">
+<label for="map-year">Tahun Kajian</label>
+<select id="map-year">
+<option value="2024">2024 (Gelombang Panas Ekstrem)</option>
+<option value="2016">2016 (El Niño Kuat)</option>
+</select>
+</div>
+<div id="map-time-wrap" style="margin-top:10px;">
+<label for="map-month">Bulan: <strong class="num" id="map-month-label">Desember</strong></label>
+<div class="time-row">
+<input aria-label="Pilih bulan" id="map-month" max="11" min="0" step="1" type="range" value="11"/>
+<button aria-label="Putar animasi bulanan" class="play-btn" id="map-play" type="button">
+<svg aria-hidden="true" fill="currentColor" height="14" viewbox="0 0 16 16" width="14"><polygon points="4,2 14,8 4,14"></polygon></svg>
+</button>
+</div>
+</div>
+<p class="small" id="map-layer-desc" style="margin-top:8px;"></p>
+</div>
+<div class="card" style="display:grid;gap:8px;">
+<label class="chk-row"><input checked="" id="chk-contours" type="checkbox"/> Kontur Isobath BATNAS (50–500 m)</label>
+<label class="chk-row"><input checked="" id="chk-vectors" type="checkbox"/> Vektor Arus M2 TPXO10 / Angin</label>
+<label class="chk-row"><input checked="" id="chk-transect" type="checkbox"/> Garis Transek Selat Dampier</label>
+<label class="chk-row"><input checked="" id="chk-markers" type="checkbox"/> Titik Stasiun &amp; Float Argo</label>
+<div class="cursor-box" id="cursor-readout">
+                Arahkan kursor ke peta untuk membaca bujur, lintang, dan nilai piksel.
+              </div>
+</div>
+</aside>
+<div aria-label="Peta interaktif WebGIS Raja Ampat" id="map"></div>
+</div><div class="grid-equal" style="margin-top:18px;">
+<div class="card" data-part="peta-part-2" id="peta-part-2">
+<h3 style="margin-top:0;">Penampang Melintang Ambang Selat Dampier (B3 #3)</h3>
+<p class="small">Menampilkan profil kedalaman batimetri BATNAS sepanjang koridor barat–timur Selat Dampier terhadap parameter pencampuran log₁₀(h/U³) dan indeks kekritisan internal tide M2 (γ = s/c).</p>
+<div class="chart-box" id="transect-chart" style="border:0;"></div>
+</div>
+<div class="card" data-part="peta-part-3" id="peta-part-3">
+<h3 style="margin-top:0;">Uji Batas Resolusi Skala Satu Pulau (B4)</h3>
+<p class="small">Perbandingan ukuran kisi sekitar gugus Pulau Mansuar–Kri–Arborek (130,45°–130,85° BT; 0,35°–0,62° LS): sel 5,5 km DHW dan 9,2 km GLORYS tidak dapat memisahkan terumbu di sisi pulau kecil.</p>
+<div class="res-grid">
+<div class="micro-card">
+<div class="small"><strong>BATNAS (~185 m)</strong></div>
+<canvas height="162" id="micro-batnas" width="240"></canvas>
+</div>
+<div class="micro-card">
+<div class="small"><strong>MUR SST (~1,1 km)</strong></div>
+<canvas height="162" id="micro-mur" width="240"></canvas>
+</div>
+<div class="micro-card">
+<div class="small"><strong>CRW DHW (~5,5 km)</strong></div>
+<canvas height="162" id="micro-dhw" width="240"></canvas>
+</div>
+<div class="micro-card">
+<div class="small"><strong>GLORYS12 3D (~9,2 km)</strong></div>
+<canvas height="162" id="micro-glorys" width="240"></canvas>
+</div>
+</div>
+<div aria-label="Audit resolusi skala pulau" class="table-wrapper" id="res-table-wrap" role="region" style="margin-top:10px;max-height:220px;" tabindex="0"></div>
+</div>
+</div><div class="quick-tools"><a class="quiet-action" href="../analysis_actual/index.html#actual-0">Adveksi &amp; lapisan aktual ↗</a><a class="quiet-action" href="../analysis_actual/index.html#actual-4">DHW harian ↗</a></div></div></div><nav aria-label="Navigasi tahap" class="stage-footer"><button class="quiet-action" data-goto="0">← Beranda</button><span>2 / 8</span><button class="primary-action" data-goto="2">Dinamika perairan →</button></nav></div>
+</section>
+<!-- PANEL 3: STASIUN, PROFIL VERTIKAL & DERET WAKTU -->
+<section aria-labelledby="tab-stasiun" hidden="until-found" id="panel-stasiun" role="tabpanel">
+<div class="panel-inner"><div class="chapter-banner"><div class="chapter-copy"><div class="chapter-eyebrow">KAJIAN RAJA AMPAT <span>·</span> TAHAP 03 / 08</div><h2>Dinamika perairan</h2><p>Kenali perubahan laut dari waktu ke waktu. Pilih lokasi lalu beralih antara deret waktu, pasut, spektrum, dan profil vertikal.</p></div><div class="chapter-aside"><svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65" viewbox="0 0 24 24"><path d="M2 8c3-4 6-4 10 0s7 4 10 0M2 15c3-4 6-4 10 0s7 4 10 0"></path></svg><div><span>Selat Dampier &amp; Raja Ampat tengah</span><strong>2016 &amp; 2024</strong></div><button class="chapter-help" popovertarget="glossary-popover" type="button">? Glosarium</button></div></div>
+<div class="chapter-layout"><aside class="chapter-rail home-card"><h3>Alur kajian</h3><p class="home-caption">Jelajahi tahapan kajian secara berurutan.</p><div class="chapter-flow"><button class="chapter-step" data-goto="0" type="button"><span>01</span><b>Beranda</b></button><button class="chapter-step" data-goto="1" type="button"><span>02</span><b>Eksplorasi peta</b></button><button aria-current="step" class="chapter-step is-current" data-goto="2" type="button"><span>03</span><b>Dinamika perairan</b></button><button class="chapter-step" data-goto="3" type="button"><span>04</span><b>Hipotesis &amp; hasil</b></button><button class="chapter-step" data-goto="4" type="button"><span>05</span><b>Bukti &amp; temuan</b></button><button class="chapter-step" data-goto="5" type="button"><span>06</span><b>Simulator</b></button><button class="chapter-step" data-goto="6" type="button"><span>07</span><b>Skenario</b></button><button class="chapter-step" data-goto="7" type="button"><span>08</span><b>Metode &amp; data</b></button></div><div class="chapter-rail-note"><strong>Panduan halaman</strong><p>Pilih bagian di bawah untuk langsung menuju analisis.</p></div><div class="chapter-jumps"><button data-jump="stasiun-part-1" type="button">1. Lokasi pengamatan<span>↓</span></button><button data-jump="stasiun-part-2" type="button">2. Grafik dan profil<span>↓</span></button><button data-jump="stasiun-part-3" type="button">3. Eksplorasi vertikal<span>↓</span></button></div></aside><div class="chapter-content"><div class="grid-2 station-grid" data-part="stasiun-part-1" id="stasiun-part-1">
+<div>
+<div aria-label="Peta pemilih stasiun dan profil Argo" id="map2"></div>
+<div class="card" style="margin-top:12px;">
+<label class="small" for="st-select" style="font-weight:700;display:block;margin-bottom:6px;">Pilih Lokasi Analisis</label>
+<select id="st-select" style="width:100%;padding:7px;border-radius:6px;border:1px solid var(--border);background:var(--surface-2);color:var(--ink);"></select>
+<div class="small" id="st-meta" style="margin-top:10px;"></div>
+</div>
+</div>
+<div data-part="stasiun-part-2" id="stasiun-part-2">
+<div class="card">
+<div class="brief-header">
+<h2 id="st-view-title" style="margin:0;">Deret Waktu, Harmonik, Spektrum &amp; Profil Vertikal (B2–B3)</h2>
+<div aria-label="Pilih mode analisis stasiun" class="seg-btns" role="group">
+<button aria-pressed="true" class="seg-btn st-mode-btn" data-mode="series" type="button">SST, Filter &amp; DHW</button>
+<button aria-pressed="false" class="seg-btn st-mode-btn" data-mode="tide" type="button">Harmonik Waisai (15 Konst.)</button>
+<button aria-pressed="false" class="seg-btn st-mode-btn" data-mode="spec" type="button">Spektrum &amp; Lag-Korelasi</button>
+<button aria-pressed="false" class="seg-btn st-mode-btn" data-mode="profile" type="button">Profil N² &amp; Termoklin</button>
+<button aria-pressed="false" class="seg-btn st-mode-btn" data-mode="glorys3d" type="button">GLORYS12 3D &amp; Validasi</button>
+</div>
+</div>
+<div class="chart-box tall" id="st-chart-main" style="border:0;"></div>
+<div class="chart-box" id="st-chart-sub" style="margin-top:12px;height:280px;border:0;"></div>
+</div>
+</div>
+</div><div class="card chapter-tool" data-part="stasiun-part-3" id="stasiun-part-3" style="margin-bottom:15px"><h3 style="margin:0 0 6px">Penampang vertikal aktual</h3><p class="small">Pilih lokasi dan bulan untuk melihat suhu, salinitas dan arus GLORYS tanpa rekonstruksi harian.</p><a class="home-link" href="../analysis_actual/index.html#actual-1">Buka penampang A–B ↗</a></div></div></div><nav aria-label="Navigasi tahap" class="stage-footer"><button class="quiet-action" data-goto="1">← Eksplorasi peta</button><span>3 / 8</span><button class="primary-action" data-goto="3">Hipotesis &amp; hasil →</button></nav></div>
+</section>
+<!-- PANEL 4: PREDIKSI H3 VS HASIL & B3 -->
+<section aria-labelledby="tab-prediksi" hidden="until-found" id="panel-prediksi" role="tabpanel">
+<div class="panel-inner"><div class="chapter-banner"><div class="chapter-copy"><div class="chapter-eyebrow">KAJIAN RAJA AMPAT <span>·</span> TAHAP 04 / 08</div><h2>Hipotesis &amp; hasil</h2><p>Dari teori menuju hasil pengolahan. Baca mekanisme, bandingkan prediksi teoretis dengan hasil, lalu telusuri perhitungan.</p></div><div class="chapter-aside"><svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65" viewbox="0 0 24 24"><path d="M4 20V4M4 20h17M8 15l4-5 4 3 5-8"></path></svg><div><span>Selat Dampier &amp; Raja Ampat tengah</span><strong>2016 &amp; 2024</strong></div><button class="chapter-help" popovertarget="glossary-popover" type="button">? Glosarium</button></div></div>
+<div class="chapter-layout"><aside class="chapter-rail home-card"><h3>Alur kajian</h3><p class="home-caption">Jelajahi tahapan kajian secara berurutan.</p><div class="chapter-flow"><button class="chapter-step" data-goto="0" type="button"><span>01</span><b>Beranda</b></button><button class="chapter-step" data-goto="1" type="button"><span>02</span><b>Eksplorasi peta</b></button><button class="chapter-step" data-goto="2" type="button"><span>03</span><b>Dinamika perairan</b></button><button aria-current="step" class="chapter-step is-current" data-goto="3" type="button"><span>04</span><b>Hipotesis &amp; hasil</b></button><button class="chapter-step" data-goto="4" type="button"><span>05</span><b>Bukti &amp; temuan</b></button><button class="chapter-step" data-goto="5" type="button"><span>06</span><b>Simulator</b></button><button class="chapter-step" data-goto="6" type="button"><span>07</span><b>Skenario</b></button><button class="chapter-step" data-goto="7" type="button"><span>08</span><b>Metode &amp; data</b></button></div><div class="chapter-rail-note"><strong>Panduan halaman</strong><p>Pilih bagian di bawah untuk langsung menuju analisis.</p></div><div class="chapter-jumps"><button data-jump="prediksi-part-1" type="button">1. Mekanisme &amp; hipotesis<span>↓</span></button><button data-jump="prediksi-part-2" type="button">2. Prediksi dan hasil<span>↓</span></button><button data-jump="prediksi-part-3" type="button">3. Lima perhitungan<span>↓</span></button></div></aside><div class="chapter-content"><div class="card hypothesis-card" data-part="prediksi-part-1" id="prediksi-part-1" style="margin-bottom:16px"><h3>Hipotesis awal kelompok</h3><figure style="margin:12px 0"><img alt="Sketsa pencampuran dan adveksi horizontal" src="mekanisme_konseptual.png" style="width:100%;max-width:900px;height:auto"/><figcaption class="small">Sketsa mekanisme fisis, bukan hasil pengukuran aktual.</figcaption></figure><p><strong>H1.</strong> Pencampuran kuat cenderung menurunkan stres panas, tetapi tidak menjamin perlindungan. Diuji dengan perbedaan SST/DHW serta kejadian DHW ≥ 4.</p><p><strong>H2.</strong> Ambang dan lereng merupakan kandidat refugia relatif; diuji melalui konsistensi skor lintas tahun dan bobot.</p><p><strong>H3.</strong> DHW maksimum berkorelasi positif dengan log₁₀(h/U³). Hipotesis arah hubungan tidak didukung bila r ≤ 0; target r = 0,3–0,6 dinilai terpisah. DHW ≥ 4 adalah indikator risiko, bukan observasi pemutihan.</p><p class="small">Notasi H1–H3 pada bagian ini menunjukkan tiga hipotesis penelitian.</p><div id="proposal-audit" style="margin-top:10px"></div></div><div class="card chapter-result"><h2>Validasi Prediksi Teoretis terhadap Hasil Analisis</h2><p class="lead">Prediksi berdasarkan analisis skala dibandingkan dengan hasil pengolahan data untuk memahami peran mekanisme fisis. Rentang prediksi merupakan estimasi analisis skala berdasarkan asumsi fisis.</p><div aria-label="Tabel prediksi vs hasil" class="table-wrapper" data-part="prediksi-part-2" id="pred-table-wrap" role="region" tabindex="0"></div></div><h2 style="margin-top:24px;">Perhitungan oseanografi (B3)</h2><p class="lead">Setiap kartu menyajikan rumus, satuan SI, masukan bersumber dataset, dan hasil terhitung untuk penelusuran metode dan interpretasi hasil.</p><div class="b3-grid" data-part="prediksi-part-3" id="b3-cards"></div><div class="card chapter-tool" style="margin-bottom:15px"><h3 style="margin:0 0 6px">Sensitivitas Simpson–Hunter</h3><p class="small">Bandingkan U efektif dan U maksimum pada grid TPXO asli dengan ambang yang dapat diubah.</p><a class="home-link" href="../analysis_actual/index.html#actual-3">Uji sensitivitas ↗</a></div></div></div><nav aria-label="Navigasi tahap" class="stage-footer"><button class="quiet-action" data-goto="2">← Dinamika perairan</button><span>4 / 8</span><button class="primary-action" data-goto="4">Bukti &amp; temuan →</button></nav></div>
+</section>
+<!-- PANEL 5: UJI KLAIM & PEMISAHAN FORCING -->
+<section aria-labelledby="tab-klaim" hidden="until-found" id="panel-klaim" role="tabpanel">
+<div class="panel-inner"><div class="chapter-banner"><div class="chapter-copy"><div class="chapter-eyebrow">KAJIAN RAJA AMPAT <span>·</span> TAHAP 05 / 08</div><h2>Bukti &amp; temuan</h2><p>Apakah arus kuat melindungi karang?. Telusuri bukti kuantitatif dan bedakan pencampuran dari perpindahan panas.</p></div><div class="chapter-aside"><svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65" viewbox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="m7 12 3 3 7-7"></path></svg><div><span>Selat Dampier &amp; Raja Ampat tengah</span><strong>2016 &amp; 2024</strong></div><button class="chapter-help" popovertarget="glossary-popover" type="button">? Glosarium</button></div></div>
+<div class="chapter-layout"><aside class="chapter-rail home-card"><h3>Alur kajian</h3><p class="home-caption">Jelajahi tahapan kajian secara berurutan.</p><div class="chapter-flow"><button class="chapter-step" data-goto="0" type="button"><span>01</span><b>Beranda</b></button><button class="chapter-step" data-goto="1" type="button"><span>02</span><b>Eksplorasi peta</b></button><button class="chapter-step" data-goto="2" type="button"><span>03</span><b>Dinamika perairan</b></button><button class="chapter-step" data-goto="3" type="button"><span>04</span><b>Hipotesis &amp; hasil</b></button><button aria-current="step" class="chapter-step is-current" data-goto="4" type="button"><span>05</span><b>Bukti &amp; temuan</b></button><button class="chapter-step" data-goto="5" type="button"><span>06</span><b>Simulator</b></button><button class="chapter-step" data-goto="6" type="button"><span>07</span><b>Skenario</b></button><button class="chapter-step" data-goto="7" type="button"><span>08</span><b>Metode &amp; data</b></button></div><div class="chapter-rail-note"><strong>Panduan halaman</strong><p>Pilih bagian di bawah untuk langsung menuju analisis.</p></div><div class="chapter-jumps"><button data-jump="klaim-part-1" type="button">1. Klaim dan putusan<span>↓</span></button><button data-jump="klaim-part-2" type="button">2. Tiga bukti utama<span>↓</span></button><button data-jump="klaim-part-3" type="button">3. Analisis mekanisme<span>↓</span></button></div></aside><div class="chapter-content"><div class="claim-box chapter-claim" data-part="klaim-part-1" id="klaim-part-1">“Seluruh karang Raja Ampat terlindung dari pemutihan karena arusnya kuat.”</div><div class="verdict-bar">
+<span class="verdict-pill">PUTUSAN: SALAH SEBAGAI KLAIM UNIVERSAL</span>
+<span id="verdict-summary" style="font-size:14.5px;max-width:95ch;"></span>
+</div><div class="grid-3" data-part="klaim-part-2" id="evidence-cards"></div><div class="grid-equal" data-part="klaim-part-3" id="klaim-part-3" style="margin-top:18px;">
+<div class="card">
+<h3 style="margin-top:0;">Pemisahan proksi rezim arus (B4b)</h3>
+<p class="small">Sebaran DHW Puncak 2024 terhadap log₁₀(h/U³). Kategori selat dalam (segitiga biru) didasarkan pada U dan h/U³; tanda adveksi panas diuji terpisah dalam modul analisis aktual.</p>
+<div class="chart-box" id="scatter-chart" style="border:0;"></div>
+</div>
+<div class="card">
+<h3 style="margin-top:0;">Keterbatasan Teori Ekman Sederhana di Lintang 0°–1° LS (B4d)</h3>
+<p class="small">Saat |f| → 0 mendekati ekuator, tebal lapisan Ekman formal δ_E melebihi kedalaman ambang (&gt; 100 m) dan bilangan Rossby Ro ≫ 1, meruntuhkan keseimbangan Ekman.</p>
+<div class="chart-box" id="ekman-chart" style="border:0;"></div>
+</div>
+</div><div class="card chapter-tool" style="margin-bottom:15px"><h3 style="margin:0 0 6px">Adveksi panas horizontal (B4)</h3><p class="small">Analisis gradien suhu dan arus model membedakan kontribusi adveksi pemanasan atau pendinginan; klasifikasi rezim merupakan proksi dinamika perairan.</p><a class="home-link" href="../analysis_actual/index.html#actual-2">Jelajahi adveksi panas ↗</a></div></div></div><nav aria-label="Navigasi tahap" class="stage-footer"><button class="quiet-action" data-goto="3">← Hipotesis &amp; hasil</button><span>5 / 8</span><button class="primary-action" data-goto="5">Simulator →</button></nav></div>
+</section>
+<!-- PANEL 6: KALKULATOR "BAGAIMANA JIKA" + MODE UJI LISAN -->
+<section aria-labelledby="tab-kalkulator" hidden="until-found" id="panel-kalkulator" role="tabpanel">
+<div class="panel-inner"><div class="chapter-banner"><div class="chapter-copy"><div class="chapter-eyebrow">KAJIAN RAJA AMPAT <span>·</span> TAHAP 06 / 08</div><h2>Simulator</h2><p>Uji perubahan kondisi perairan. Geser parameter untuk melihat respons indikator; gunakan mode prediksi untuk menguji pemahaman.</p></div><div class="chapter-aside"><svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65" viewbox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"></path><circle cx="8" cy="6" fill="currentColor" r="2"></circle><circle cx="16" cy="12" fill="currentColor" r="2"></circle><circle cx="11" cy="18" fill="currentColor" r="2"></circle></svg><div><span>Selat Dampier &amp; Raja Ampat tengah</span><strong>2016 &amp; 2024</strong></div><button class="chapter-help" popovertarget="glossary-popover" type="button">? Glosarium</button></div></div>
+<div class="chapter-layout"><aside class="chapter-rail home-card"><h3>Alur kajian</h3><p class="home-caption">Jelajahi tahapan kajian secara berurutan.</p><div class="chapter-flow"><button class="chapter-step" data-goto="0" type="button"><span>01</span><b>Beranda</b></button><button class="chapter-step" data-goto="1" type="button"><span>02</span><b>Eksplorasi peta</b></button><button class="chapter-step" data-goto="2" type="button"><span>03</span><b>Dinamika perairan</b></button><button class="chapter-step" data-goto="3" type="button"><span>04</span><b>Hipotesis &amp; hasil</b></button><button class="chapter-step" data-goto="4" type="button"><span>05</span><b>Bukti &amp; temuan</b></button><button aria-current="step" class="chapter-step is-current" data-goto="5" type="button"><span>06</span><b>Simulator</b></button><button class="chapter-step" data-goto="6" type="button"><span>07</span><b>Skenario</b></button><button class="chapter-step" data-goto="7" type="button"><span>08</span><b>Metode &amp; data</b></button></div><div class="chapter-rail-note"><strong>Panduan halaman</strong><p>Pilih bagian di bawah untuk langsung menuju analisis.</p></div><div class="chapter-jumps"><button data-jump="kalkulator-part-1" type="button">1. Mode prediksi<span>↓</span></button><button data-jump="kalkulator-part-2" type="button">2. Pencampuran pasut<span>↓</span></button><button data-jump="kalkulator-part-3" type="button">3. Gelombang internal &amp; Ekman<span>↓</span></button></div></aside><div class="chapter-content"><div class="oral-bar" data-part="kalkulator-part-1" id="kalkulator-part-1">
+<div>
+<strong>Mode Prediksi Interaktif</strong>
+<div class="small">Aktifkan mode ini untuk memprediksi arah perubahan parameter sebelum melihat hasil simulasi.</div>
+</div>
+<label class="chk-row" style="font-weight:700;">
+<input id="oral-mode-chk" type="checkbox"/> Aktifkan mode prediksi
+          </label>
+</div><div class="grid-equal sim-grid">
+<div class="card" data-part="kalkulator-part-2" id="kalkulator-part-2">
+<h3 style="margin-top:0;">A. Simulator Pencampuran Simpson–Hunter &amp; Buffer Termal</h3>
+<div id="calcA-sliders"></div>
+<div class="masked-gate" hidden="" id="calcA-gate">
+<div><strong>Tebak arah perubahan log₁₀(h/U³) &amp; risiko DHW:</strong></div>
+<div class="seg-btns" style="margin-top:8px;">
+<button class="seg-btn guess-btn" data-calc="A" data-dir="cooler" type="button">Lebih Teraduk (DHW Turun)</button>
+<button class="seg-btn guess-btn" data-calc="A" data-dir="warmer" type="button">Lebih Berlapis (DHW Naik)</button>
+</div>
+<div class="small" id="calcA-guess-fb" style="margin-top:6px;"></div>
+</div>
+<div class="out-grid" id="calcA-out"></div>
+<div class="chart-box" id="calcA-chart" style="height:250px;border:0;"></div>
+</div>
+<div class="card" data-part="kalkulator-part-3" id="kalkulator-part-3">
+<h3 style="margin-top:0;">B. Simulator Internal Tide &amp; Batas Penerapan Ekman Ekuator</h3>
+<div id="calcB-sliders"></div>
+<div class="masked-gate" hidden="" id="calcB-gate">
+<div><strong>Tebak arah perubahan kekritisan γ = s/c(M2) &amp; deviasi Ekman:</strong></div>
+<div class="seg-btns" style="margin-top:8px;">
+<button class="seg-btn guess-btn" data-calc="B" data-dir="super" type="button">Makin Superkritis / f Mengecil</button>
+<button class="seg-btn guess-btn" data-calc="B" data-dir="sub" type="button">Makin Subkritis / f Membesar</button>
+</div>
+<div class="small" id="calcB-guess-fb" style="margin-top:6px;"></div>
+</div>
+<div class="out-grid" id="calcB-out"></div>
+<div class="chart-box" id="calcB-chart" style="height:250px;border:0;"></div>
+</div>
+</div></div></div><nav aria-label="Navigasi tahap" class="stage-footer"><button class="quiet-action" data-goto="4">← Bukti &amp; temuan</button><span>6 / 8</span><button class="primary-action" data-goto="6">Skenario →</button></nav></div>
+</section>
+<!-- PANEL 7: SKENARIO TAMBAHAN (H8) -->
+<section aria-labelledby="tab-skenario" hidden="until-found" id="panel-skenario" role="tabpanel">
+<div class="panel-inner"><div class="chapter-banner"><div class="chapter-copy"><div class="chapter-eyebrow">KAJIAN RAJA AMPAT <span>·</span> TAHAP 07 / 08</div><h2>Skenario</h2><p>Dari purnama ke perbani. Bandingkan respons pencampuran pada dua fase pasut dan baca asumsi simulasi.</p></div><div class="chapter-aside"><svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65" viewbox="0 0 24 24"><path d="M5 19V5m0 5h9l5-5m-5 5 5 5M5 16h9l4 4"></path></svg><div><span>Selat Dampier &amp; Raja Ampat tengah</span><strong>2016 &amp; 2024</strong></div><button class="chapter-help" popovertarget="glossary-popover" type="button">? Glosarium</button></div></div>
+<div class="chapter-layout"><aside class="chapter-rail home-card"><h3>Alur kajian</h3><p class="home-caption">Jelajahi tahapan kajian secara berurutan.</p><div class="chapter-flow"><button class="chapter-step" data-goto="0" type="button"><span>01</span><b>Beranda</b></button><button class="chapter-step" data-goto="1" type="button"><span>02</span><b>Eksplorasi peta</b></button><button class="chapter-step" data-goto="2" type="button"><span>03</span><b>Dinamika perairan</b></button><button class="chapter-step" data-goto="3" type="button"><span>04</span><b>Hipotesis &amp; hasil</b></button><button class="chapter-step" data-goto="4" type="button"><span>05</span><b>Bukti &amp; temuan</b></button><button class="chapter-step" data-goto="5" type="button"><span>06</span><b>Simulator</b></button><button aria-current="step" class="chapter-step is-current" data-goto="6" type="button"><span>07</span><b>Skenario</b></button><button class="chapter-step" data-goto="7" type="button"><span>08</span><b>Metode &amp; data</b></button></div><div class="chapter-rail-note"><strong>Panduan halaman</strong><p>Pilih bagian di bawah untuk langsung menuju analisis.</p></div><div class="chapter-jumps"><button data-jump="skenario-part-1" type="button">1. Pertanyaan skenario<span>↓</span></button><button data-jump="skenario-part-2" type="button">2. Respons pencampuran<span>↓</span></button><button data-jump="skenario-part-3" type="button">3. Perbandingan hasil<span>↓</span></button></div></aside><div class="chapter-content"><span class="badge info" id="h8-badge">Simulasi purnama–perbani</span><div class="claim-box" data-part="skenario-part-1" id="h8-question" style="border-left-color:var(--itide);margin-top:10px;font-style:normal;font-size:1.05rem;"></div><div class="grid-2">
+<div class="card" data-part="skenario-part-2" id="skenario-part-2">
+<h3 style="margin-top:0;">Respons pencampuran terhadap fase pasut</h3>
+<div id="h8-prose" style="line-height:1.6;"></div>
+<details class="sec-detail">
+<summary>Asumsi dan cakupan simulasi</summary>
+<p class="small" id="h8-config-note" style="margin-top:6px;"></p>
+</details>
+</div>
+<div class="card" data-part="skenario-part-3" id="skenario-part-3">
+<h3 style="margin-top:0;">Pergeseran Luas Zona Teraduk: Purnama vs Perbani</h3>
+<div class="chart-box" id="h8-chart" style="border:0;"></div>
+</div>
+</div></div></div><nav aria-label="Navigasi tahap" class="stage-footer"><button class="quiet-action" data-goto="5">← Simulator</button><span>7 / 8</span><button class="primary-action" data-goto="7">Metode &amp; data →</button></nav></div>
+</section>
+<!-- PANEL 8: METODE, QC, KETERBATASAN & ALUR KERJA -->
+<section aria-labelledby="tab-metode" hidden="until-found" id="panel-metode" role="tabpanel">
+<div class="panel-inner"><div class="chapter-banner"><div class="chapter-copy"><div class="chapter-eyebrow">KAJIAN RAJA AMPAT <span>·</span> TAHAP 08 / 08</div><h2>Metode &amp; data</h2><p>Telusuri dasar ilmiah kajian. Kenali dataset, langkah pengolahan, rujukan, dan kebutuhan pengamatan lanjutan.</p></div><div class="chapter-aside"><svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65" viewbox="0 0 24 24"><path d="M12 6c-3-3-6-3-10-2v15c4-1 7-1 10 2 3-3 6-3 10-2V4c-4-1-7-1-10 2zm0 0v15"></path></svg><div><span>Selat Dampier &amp; Raja Ampat tengah</span><strong>2016 &amp; 2024</strong></div><button class="chapter-help" popovertarget="glossary-popover" type="button">? Glosarium</button></div></div>
+<div class="chapter-layout"><aside class="chapter-rail home-card"><h3>Alur kajian</h3><p class="home-caption">Jelajahi tahapan kajian secara berurutan.</p><div class="chapter-flow"><button class="chapter-step" data-goto="0" type="button"><span>01</span><b>Beranda</b></button><button class="chapter-step" data-goto="1" type="button"><span>02</span><b>Eksplorasi peta</b></button><button class="chapter-step" data-goto="2" type="button"><span>03</span><b>Dinamika perairan</b></button><button class="chapter-step" data-goto="3" type="button"><span>04</span><b>Hipotesis &amp; hasil</b></button><button class="chapter-step" data-goto="4" type="button"><span>05</span><b>Bukti &amp; temuan</b></button><button class="chapter-step" data-goto="5" type="button"><span>06</span><b>Simulator</b></button><button class="chapter-step" data-goto="6" type="button"><span>07</span><b>Skenario</b></button><button aria-current="step" class="chapter-step is-current" data-goto="7" type="button"><span>08</span><b>Metode &amp; data</b></button></div><div class="chapter-rail-note"><strong>Panduan halaman</strong><p>Pilih bagian di bawah untuk langsung menuju analisis.</p></div><div class="chapter-jumps"><button data-jump="metode-part-1" type="button">1. Sumber data<span>↓</span></button><button data-jump="metode-part-2" type="button">2. Pengolahan &amp; survei<span>↓</span></button><button data-jump="metode-part-3" type="button">3. Referensi dan tim<span>↓</span></button></div></aside><div class="chapter-content"><div class="card chapter-result"><h2>Sumber data dan kendali mutu (B2)</h2><div aria-label="Tabel dataset reprodusibel" class="table-wrapper" data-part="metode-part-1" id="ds-table-wrap" role="region" tabindex="0"></div></div><div class="grid-equal" data-part="metode-part-2" id="metode-part-2" style="margin-top:18px;">
+<div class="card">
+<h3 style="margin-top:0;">Langkah Pengolahan &amp; Justifikasi Parameter (B2)</h3>
+<ol id="method-steps" style="padding-left:18px;margin:0;display:grid;gap:7px;font-size:13.8px;"></ol>
+</div>
+<div class="card">
+<h3 style="margin-top:0;">Keterbatasan Data &amp; Rekomendasi Survei Lapangan (B5)</h3>
+<ul id="limits-list" style="padding-left:18px;margin:0;display:grid;gap:7px;font-size:13.8px;"></ul>
+<h3>Rekomendasi Pengukuran Lapangan BLUD UPTD Raja Ampat</h3>
+<ul id="field-rec-list" style="padding-left:18px;margin:0;display:grid;gap:6px;font-size:13.8px;"></ul>
+</div>
+</div><div class="card" style="margin-top:18px;">
+<h3 style="margin-top:0;">Alur pengolahan dan kode sumber</h3>
+<p class="small" id="repo-info"></p>
+<div aria-label="Pembagian modul kerja" class="table-wrapper" id="module-table-wrap" role="region" tabindex="0"></div>
+</div><div class="card" data-part="metode-part-3" id="metode-part-3" style="margin-bottom:16px"><h3>Referensi ilmiah utama</h3><p class="small">Rujukan berikut mendukung mekanisme umum, bukan ambang numerik universal atau bukti ketahanan setiap terumbu.</p><ul><li><a href="https://doi.org/10.1038/250404a0" rel="noopener" target="_blank">Simpson &amp; Hunter (1974)</a> — Fronts in the Irish Sea.</li><li><a href="https://doi.org/10.1146/annurev.fluid.39.050905.110227" rel="noopener" target="_blank">Garrett &amp; Kunze (2007)</a> — Internal tide generation.</li><li><a href="https://doi.org/10.1038/s41561-019-0486-4" rel="noopener" target="_blank">Wyatt et al. (2020)</a> — Heat accumulation on coral reefs mitigated by internal waves.</li><li><a href="https://doi.org/10.1002/2016GL069485" rel="noopener" target="_blank">Ray &amp; Susanto (2016)</a> — Tidal mixing signatures in Indonesian seas.</li><li><a href="https://doi.org/10.3389/feart.2021.698876" rel="noopener" target="_blank">Lellouche et al. (2021)</a> — GLORYS12.</li><li><a href="https://doi.org/10.1038/s41598-026-49171-1" rel="noopener" target="_blank">Ampou et al. (2026)</a> — Pemutihan Yenbuba Desember 2024.</li><li><a href="https://coralreefwatch.noaa.gov/product/5km_v3.1_op/index_5km_dhw.php" rel="noopener" target="_blank">NOAA Coral Reef Watch, DHW v3.1</a> — Risiko stres panas kumulatif 12 minggu.</li></ul><p class="small">Analisis angin menggunakan deret turunan CCMP 2016 dan klimatologi ASCAT 2016–2022. Hasil Ekman diinterpretasikan sebagai estimasi skala, bukan pengukuran kecepatan vertikal.</p></div><div class="card" style="margin-bottom:16px"><h3>Tim penyusun · Kelompok 17</h3><p>Dieva Riswanda Putra · 12923082<br/>Naufal Raihan Khairy · 12923092<br/>Briandri Rayhan Prawara S. · 12923095<br/>Timothy De Niro J. Siahaan · 12923096<br/>Mohammad Khalif Mahadi · 12923106</p><p class="small">Program Studi Oseanografi · Institut Teknologi Bandung</p></div><div class="card chapter-tool" style="margin-bottom:15px"><h3 style="margin:0 0 6px">Analisis lanjutan dan data turunan</h3><p class="small">Kode dan data turunan tambahan tersedia melalui modul adveksi, transek, DHW harian, serta sensitivitas zonasi.</p><a class="home-link" href="../analysis_actual/index.html">Buka analisis tambahan ↗</a></div></div></div><nav aria-label="Navigasi tahap" class="stage-footer"><button class="quiet-action" data-goto="6">← Skenario</button><span>8 / 8</span><button class="primary-action" data-goto="0">Kembali ke beranda →</button></nav></div>
+</section>
+</main>
+<footer><span>Raja Ampat · Thermal Refugia Explorer · Kelompok 17 · Institut Teknologi Bandung</span><span class="mono" id="build-stamp"></span></footer>
+<!-- Data turunan terkompilasi (bebas CORS pada file:// maupun GitHub Pages) -->
+<script src="data/calc.js"></script>
+<script src="data/grids.js"></script>
+<script src="data/profiles.js"></script>
+<script src="data/timeseries.js"></script>
+<script src="config.js"></script>
+<script src="narrative.js"></script>
+<script src="app.js"></script>
+<script src="experience.js"></script><script src="../analysis_actual/actual_data.js"></script><script src="home_mur.js"></script><script src="home.js"></script><script src="chapters.js"></script></body>
+</html>

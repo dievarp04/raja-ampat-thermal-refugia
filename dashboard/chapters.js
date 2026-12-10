@@ -1,0 +1,1 @@
+(()=>{'use strict';document.querySelectorAll('[data-jump]').forEach(b=>b.addEventListener('click',()=>{const x=document.querySelector(`[data-part="${b.dataset.jump}"]`);if(x)x.scrollIntoView({behavior:'smooth',block:'start'});}));document.querySelectorAll('#main-tablist [role=tab]').forEach(b=>b.addEventListener('click',()=>window.scrollTo({top:0,behavior:'auto'})));})();

@@ -1,0 +1,1430 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Raja Ampat 3D v2 — Sirkulasi Arus, Multi-Kedalaman &amp; Custom Grid Section</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+    body { background: #050b14; color: #e2e8f0; overflow: hidden; user-select: none; }
+    #canvas3d { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 1; }
+    #labelsLayer { position: fixed; inset: 0; pointer-events: none; z-index: 5; overflow: hidden; }
+    .place-tag {
+      position: absolute; transform: translate(-50%, -100%);
+      background: rgba(6, 15, 28, 0.8); color: #e2e8f0;
+      border: 1px solid rgba(56, 189, 248, 0.45); padding: 2px 7px;
+      border-radius: 5px; font-size: 10.5px; font-weight: 600; white-space: nowrap;
+      text-shadow: 0 1px 2px #000;
+    }
+
+    .glass {
+      background: rgba(8, 17, 31, 0.86);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(56, 189, 248, 0.24);
+      border-radius: 12px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.55);
+    }
+
+    .left-panel {
+      position: fixed; top: 10px; left: 10px; bottom: 70px; width: 312px;
+      z-index: 20; padding: 11px; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 9px;
+    }
+    .left-panel::-webkit-scrollbar, .right-panel::-webkit-scrollbar { width: 5px; }
+    .left-panel::-webkit-scrollbar-thumb, .right-panel::-webkit-scrollbar-thumb { background: #1e3a5f; border-radius: 4px; }
+
+    .brand-title { font-size: 13px; font-weight: 700; color: #38bdf8; letter-spacing: 0.4px; }
+    .brand-sub { font-size: 10px; color: #94a3b8; margin-top: 2px; }
+
+    .sec {
+      background: rgba(13, 27, 48, 0.74);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 9px; padding: 8px 10px;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .sec-head {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 10px; font-weight: 700; color: #7dd3fc; letter-spacing: 0.5px; text-transform: uppercase;
+    }
+    .sec-val { color: #2dd4bf; font-size: 10.5px; font-weight: 700; }
+
+    .btn-row { display: flex; flex-wrap: wrap; gap: 4px; }
+    .chip {
+      flex: 1; min-width: 50px; padding: 4px 5px; border-radius: 6px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(15, 32, 56, 0.85); color: #cbd5e1;
+      font-size: 10px; font-weight: 600; cursor: pointer; text-align: center;
+    }
+    .chip:hover { border-color: #38bdf8; color: #fff; }
+    .chip.active { background: #0f766e; border-color: #2dd4bf; color: #ffffff; }
+
+    select, input[type="range"] { width: 100%; }
+    select {
+      background: #0a182c; color: #f8fafc; border: 1px solid #2b4c7e;
+      border-radius: 6px; padding: 5px 7px; font-size: 11px;
+    }
+    .cbar { height: 9px; border-radius: 4px; width: 100%; margin: 2px 0; }
+    .cbar-ticks { display: flex; justify-content: space-between; font-size: 9.5px; color: #94a3b8; }
+
+    .chk { display: flex; align-items: center; gap: 6px; font-size: 10.5px; color: #cbd5e1; cursor: pointer; }
+    .chk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    .box-sliders { display: none; flex-direction: column; gap: 4px; padding-top: 4px; border-top: 1px solid rgba(148,163,184,0.15); }
+    .box-sliders.show { display: flex; }
+    .mini-lbl { display: flex; justify-content: space-between; font-size: 10px; color: #cbd5e1; }
+
+    .cam-bar {
+      position: fixed; top: 10px; right: 10px; z-index: 20;
+      padding: 6px 10px; display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
+    }
+    .cam-lbl { font-size: 10px; font-weight: 700; color: #94a3b8; letter-spacing: 0.6px; }
+    .cam-btn {
+      padding: 4px 8px; border-radius: 6px; border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(15, 32, 56, 0.9); color: #e2e8f0; font-size: 10.5px; font-weight: 600; cursor: pointer;
+    }
+    .cam-btn:hover, .cam-btn.active { background: #0f766e; border-color: #2dd4bf; color: #fff; }
+
+    .right-panel {
+      position: fixed; top: 52px; right: 10px; bottom: 70px; width: 390px;
+      z-index: 20; padding: 10px; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+
+    .grid-banner {
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
+      background: rgba(15, 118, 110, 0.24); border: 1px solid rgba(45, 212, 191, 0.45);
+      border-radius: 8px; padding: 6px 9px; font-size: 10.5px;
+    }
+    .b4-badge {
+      padding: 2px 7px; border-radius: 12px; font-size: 9.5px; font-weight: 700;
+      background: #0f766e; color: #fff; white-space: nowrap;
+    }
+    .kpi-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .kpi-box {
+      background: rgba(13, 27, 48, 0.88); border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 8px; padding: 6px 8px;
+    }
+    .kpi-t { font-size: 8.8px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.4px; }
+    .kpi-v { font-size: 13.5px; font-weight: 700; color: #38bdf8; margin-top: 2px; }
+    .kpi-s { font-size: 9.2px; color: #cbd5e1; margin-top: 1px; }
+
+    .plot-card {
+      background: rgba(10, 22, 40, 0.9); border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 8px; padding: 7px 8px;
+    }
+    .plot-head {
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
+      font-size: 9.8px; font-weight: 700; color: #93c5fd; margin-bottom: 4px;
+    }
+    .plot-stat { font-size: 9.5px; color: #2dd4bf; font-weight: 600; }
+    canvas.mini-plot { width: 100%; height: 138px; display: block; border-radius: 5px; background: #060e1b; }
+
+    .bottom-bar {
+      position: fixed; left: 10px; right: 10px; bottom: 8px; height: 54px;
+      z-index: 20; padding: 6px 12px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .play-btn {
+      padding: 6px 11px; border-radius: 7px; border: 1px solid #2dd4bf;
+      background: #0f766e; color: #fff; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap;
+    }
+    .time-controls { display: flex; align-items: center; gap: 8px; flex: 1; }
+    .t-blk { display: flex; flex-direction: column; gap: 2px; min-width: 95px; }
+    .t-blk label { font-size: 9.5px; color: #94a3b8; font-weight: 600; display: flex; justify-content: space-between; }
+    .t-blk label strong { color: #f8fafc; }
+    .tempo-group { display: flex; gap: 3px; }
+    .tempo-btn {
+      padding: 4px 6px; border-radius: 5px; border: 1px solid #2b4c7e;
+      background: #0b192c; color: #cbd5e1; font-size: 10px; font-weight: 600; cursor: pointer;
+    }
+    .tempo-btn.active { background: #0284c7; border-color: #38bdf8; color: #fff; }
+  </style>
+</head>
+<body>
+<div style="position:fixed;z-index:10000;bottom:8px;left:12px;right:12px;background:#5b3719;color:white;padding:8px;border-radius:6px;text-align:center;font-size:13px">Cockpit konseptual: sebagian variasi harian, profil dan pendinginan adalah asumsi ilustratif; bukan hasil aktual. <a style="color:#fff;text-decoration:underline" href="../analysis_actual/index.html">Buka visualisasi GLORYS aktual</a></div>
+  <div id="canvas3d"></div>
+  <div id="labelsLayer"></div>
+
+  <!-- LEFT CONTROL PANEL -->
+  <aside class="left-panel glass">
+    <div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">
+        <div class="brand-title">RAJA AMPAT · Eksplorasi konseptual 3D</div>
+        <a href="../dashboard/index.html" class="chip" style="flex:0 0 auto;text-decoration:none;padding:3px 7px;">&larr; 8-Panel</a>
+      </div>
+      <div class="brand-sub">Argo 2024 Expanded (47 prof) + GLORYS12 3D + DHW 2016/2024 + TPXO10</div>
+    </div>
+
+    <!-- 1. Tahun & Variabel -->
+    <div class="sec">
+      <div class="sec-head"><span>1. Tahun &amp; Parameter</span><span class="sec-val" id="lblVarYear">2024</span></div>
+      <div class="btn-row">
+        <button class="chip" id="yr2016" onclick="setYear(2016)">2016 (Base)</button>
+        <button class="chip active" id="yr2024" onclick="setYear(2024)">2024 (El Niño)</button>
+        <button class="chip" id="yr2025" onclick="setYear(2025)">2025 (Proyeksi)</button>
+      </div>
+      <select id="selVar">
+        <option value="temp" selected>Suhu Potensial T(x,y,z,t) [°C]</option>
+        <option value="psal">Salinitas S(x,y,z,t) [PSU]</option>
+        <option value="current">Arus Pasut U(x,y,z,t) [m/s]</option>
+        <option value="sigma0">Densitas Potensial σθ [kg/m³]</option>
+        <option value="sh">Simpson-Hunter log₁₀(h/U³)</option>
+        <option value="dhw">Tekanan Termal DHW [°C-mgg]</option>
+        <option value="gamma">Internal Tide γ = s/c</option>
+      </select>
+      <div id="cbarDiv" class="cbar"></div>
+      <div class="cbar-ticks"><span id="cbMin">-</span><span id="cbMid">-</span><span id="cbMax">-</span></div>
+    </div>
+
+    <!-- 2. Kedalaman & Multi-Lapisan 3D -->
+    <div class="sec">
+      <div class="sec-head"><span>2. Lapisan Kedalaman 3D</span><span class="sec-val" id="lblDepth3D">0 m</span></div>
+      <div class="btn-row">
+        <button class="chip active" onclick="setDepthMode(0, this)">0 m</button>
+        <button class="chip" onclick="setDepthMode(50, this)">50 m</button>
+        <button class="chip" onclick="setDepthMode(150, this)">150 m</button>
+        <button class="chip" onclick="setDepthMode(500, this)">500 m</button>
+        <button class="chip" onclick="setDepthMode(-1, this)">Dasar</button>
+        <button class="chip" onclick="setDepthMode(-2, this)" title="Tampilkan 4 lapisan kedalaman sekaligus">Multi-3D</button>
+      </div>
+      <input type="range" id="rngDepth" min="0" max="1000" step="20" value="0" />
+      <div class="mini-lbl"><span>Opasitas Lapisan</span><strong id="lblOpac">80%</strong></div>
+      <input type="range" id="rngOpac" min="0.15" max="1" step="0.05" value="0.80" />
+    </div>
+
+    <!-- 3. Mode Pilih 1 Grid vs Buat Kotak Area Sendiri -->
+    <div class="sec">
+      <div class="sec-head"><span>3. Pilih Grid / Buat Kotak Area</span><span class="sec-val" id="lblSelMode">1 Titik</span></div>
+      <div class="btn-row">
+        <button class="chip active" id="modePoint" onclick="setSelectMode('point')">1 Titik (Klik)</button>
+        <button class="chip" id="modeBox" onclick="setSelectMode('box')">Buat Kotak Area</button>
+      </div>
+      <div id="boxSliders" class="box-sliders">
+        <div class="mini-lbl"><span>Bujur Barat (Lon Min)</span><strong id="lblLonMin">130.40°BT</strong></div>
+        <input type="range" id="rngLonMin" min="0" max="88" value="30" />
+        <div class="mini-lbl"><span>Bujur Timur (Lon Max)</span><strong id="lblLonMax">130.80°BT</strong></div>
+        <input type="range" id="rngLonMax" min="1" max="89" value="60" />
+        <div class="mini-lbl"><span>Lintang Utara (Lat Max)</span><strong id="lblLatMax">0.45°LS</strong></div>
+        <input type="range" id="rngLatMin" min="0" max="73" value="33" />
+        <div class="mini-lbl"><span>Lintang Selatan (Lat Min)</span><strong id="lblLatMin">0.75°LS</strong></div>
+        <input type="range" id="rngLatMax" min="1" max="74" value="55" />
+      </div>
+      <label class="chk"><input type="checkbox" id="chkGridLines" checked /> Tampilkan Garis Grid Pilihan 3D</label>
+    </div>
+
+    <!-- 4. Vektor Arah Arus 3D & Partikel Sirkulasi -->
+    <div class="sec">
+      <div class="sec-head"><span>4. Vektor Arah &amp; Sirkulasi Arus 3D</span><span class="sec-val" id="lblSpdNow">-</span></div>
+      <div class="chk-grid">
+        <label class="chk"><input type="checkbox" id="chkArrows" checked /> Panah Vektor 3D</label>
+        <label class="chk"><input type="checkbox" id="chkFlow" checked /> Pita Sirkulasi</label>
+      </div>
+      <div class="btn-row">
+        <button class="chip active" id="colSpd" onclick="setParticleColor('speed')">Laju (m/s)</button>
+        <button class="chip" id="colB4" onclick="setParticleColor('b4')">Mekanisme B4</button>
+        <button class="chip" id="colTmp" onclick="setParticleColor('temp')">Suhu (°C)</button>
+      </div>
+    </div>
+
+    <!-- 5. Tirai Penampang Vertikal 3D -->
+    <div class="sec">
+      <div class="sec-head"><span>5. Tirai Penampang Vertikal 3D</span><span class="sec-val" id="lblCurtainPos">-</span></div>
+      <div class="btn-row">
+        <button class="chip active" id="btnAxisLat" onclick="setCurtainAxis('lat')">Lintang (B–T)</button>
+        <button class="chip" id="btnAxisLon" onclick="setCurtainAxis('lon')">Bujur (U–S)</button>
+      </div>
+      <div class="btn-row">
+        <button class="chip" onclick="setCurtainPreset('lat', -0.58)">Dampier</button>
+        <button class="chip" onclick="setCurtainPreset('lat', -0.82)">Sagawin</button>
+        <button class="chip" onclick="setCurtainPreset('lon', 130.65)">Kri–Mansuar</button>
+      </div>
+      <input type="range" id="rngCurtain" min="0" max="74" value="44" />
+      <div class="chk-grid">
+        <label class="chk"><input type="checkbox" id="chkCurtain" checked /> Tirai 3D Aktif</label>
+        <label class="chk"><input type="checkbox" id="chkLabels" checked /> Nama Tempat</label>
+      </div>
+      <div class="mini-lbl"><span>Eksagerasi Vertikal</span><strong id="lblExag">32&times;</strong></div>
+      <input type="range" id="rngExag" min="10" max="65" step="1" value="32" />
+    </div>
+  </aside>
+
+  <!-- TOP-RIGHT CAMERA PRESETS -->
+  <div class="cam-bar glass">
+    <span class="cam-lbl">KAMERA:</span>
+    <button class="cam-btn active" onclick="flyCamera('overview', this)">Ikhtisar 3D</button>
+    <button class="cam-btn" onclick="flyCamera('dampier', this)">Selat Dampier</button>
+    <button class="cam-btn" onclick="flyCamera('sagawin', this)">Selat Sagawin</button>
+    <button class="cam-btn" onclick="flyCamera('kri', this)">Kri–Mansuar</button>
+    <button class="cam-btn" onclick="flyCamera('top', this)">Peta Atas</button>
+  </div>
+
+  <!-- RIGHT TELEMETRY & SCIENTIFIC PLOTS PANEL -->
+  <aside class="right-panel glass">
+    <div class="grid-banner">
+      <div>
+        <div style="font-weight:700;color:#e2e8f0;" id="lblGridCoord">Grid: 130.60°BT, 0.59°LS</div>
+        <div style="font-size:9.8px;color:#94a3b8;" id="lblGridIdx">Klik sel grid atau aktifkan Mode Kotak Area</div>
+      </div>
+      <span class="b4-badge" id="badgeB4">Refugia Teraduk</span>
+    </div>
+
+    <div class="kpi-3">
+      <div class="kpi-box">
+        <div class="kpi-t" id="k1Title">Kedalaman &amp; SH</div>
+        <div class="kpi-v" id="kDepth">-</div>
+        <div class="kpi-s" id="kSH">-</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-t">Suhu &amp; Salinitas</div>
+        <div class="kpi-v" id="kTemp">-</div>
+        <div class="kpi-s" id="kPsal">-</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-t">Arus &amp; DHW</div>
+        <div class="kpi-v" id="kCur">-</div>
+        <div class="kpi-s" id="kDhw">-</div>
+      </div>
+    </div>
+
+    <div class="plot-card">
+      <div class="plot-head">
+        <span id="lblTsTitle">DERET WAKTU 12 BULAN (2016 vs 2024 vs 2025)</span>
+        <span class="plot-stat" id="lblTsUnit">Satuan: °C</span>
+      </div>
+      <canvas id="cvTimeSeries" class="mini-plot" width="368" height="138"></canvas>
+    </div>
+
+    <div class="plot-card">
+      <div class="plot-head">
+        <span id="lblCrossTitle">PENAMPANG VERTIKAL 2D</span>
+        <span class="plot-stat" id="lblCrossArea">Luas: - km² | Q: - Sv</span>
+      </div>
+      <canvas id="cvCross" class="mini-plot" width="368" height="142"></canvas>
+    </div>
+
+    <div class="plot-card">
+      <div class="plot-head">
+        <span id="lblProfTitle">PROFIL VERTIKAL (2016 vs 2024 vs 2025)</span>
+        <span class="plot-stat" id="lblProfDepth">0–500 m</span>
+      </div>
+      <canvas id="cvProfile" class="mini-plot" width="368" height="146"></canvas>
+    </div>
+  </aside>
+
+  <!-- BOTTOM FULL TIME BAR (Bulan, Hari Spring-Neap, Jam 00-23) -->
+  <div class="bottom-bar glass">
+    <button class="play-btn" id="btnPlay">&#9646;&#9646; Jeda</button>
+    <div class="time-controls">
+      <div class="t-blk" style="flex:1.1;">
+        <label><span>Bulan (<span id="lblYearBar">2024</span>)</span><strong id="lblMonthBar">Jan</strong></label>
+        <input type="range" id="rngMonth" min="0" max="11" step="1" value="0" />
+      </div>
+      <div class="t-blk" style="flex:0.8;">
+        <label><span>Hari (Pasang)</span><strong id="lblDayBar">Tgl 15 (Purnama)</strong></label>
+        <input type="range" id="rngDay" min="1" max="30" step="1" value="15" />
+      </div>
+      <div class="t-blk" style="flex:1.2;">
+        <label><span>Jam Pasut (00–23)</span><strong id="lblHourBar">00:00 WIT</strong></label>
+        <input type="range" id="rngHour" min="0" max="23.9" step="0.1" value="0" />
+      </div>
+    </div>
+    <div class="tempo-group">
+      <button class="tempo-btn" onclick="setTempo(0.5, this)">0.5&times;</button>
+      <button class="tempo-btn active" onclick="setTempo(1, this)">1&times;</button>
+      <button class="tempo-btn" onclick="setTempo(2, this)">2&times;</button>
+      <button class="tempo-btn" onclick="setTempo(4, this)">4&times;</button>
+    </div>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+    let D = null;
+    let scene, camera, renderer, controls;
+    let terrainMesh, oceanGroup, gridLinesObj, curtainMesh, probeGroup, boxGroup, arrowMesh, particleLines;
+    const WORLD_W = 120, WORLD_H = 100;
+
+    let state = {
+      year: 2024,
+      month: 0,
+      day: 15,
+      hour: 0.0,
+      variable: "temp",
+      depthM: 0,
+      opacity: 0.80,
+      exag: 32,
+      selectMode: "point",
+      selectedI: 44,
+      selectedJ: 45,
+      boxI0: 33, boxI1: 55,
+      boxJ0: 30, boxJ1: 60,
+      curtainAxis: "lat",
+      curtainIdx: 44,
+      showCurtain: true,
+      showGridLines: true,
+      showArrows: true,
+      showFlow: true,
+      showLabels: true,
+      particleColor: "speed",
+      playing: true,
+      tempo: 1.0,
+    };
+
+    const N_PART = 1400;
+    let partPos = new Float32Array(N_PART * 3);
+    let partLife = new Float32Array(N_PART);
+    let arrowCells = [];
+
+    const VAR_CFG = {
+      temp:    { min: 4.0,  max: 30.8, unit: "°C",     name: "Suhu",      grad: "linear-gradient(to right,#30123b,#4145ab,#2bb07f,#faba39,#e4460a,#7a0403)" },
+      psal:    { min: 33.8, max: 35.5, unit: "PSU",    name: "Salinitas", grad: "linear-gradient(to right,#440154,#3b528b,#21918c,#5ec962,#fde725)" },
+      current: { min: 0.0,  max: 2.0,  unit: "m/s",    name: "Arus Pasut",grad: "linear-gradient(to right,#0f172a,#0284c7,#2dd4bf,#facc15,#ef4444)" },
+      sigma0:  { min: 21.2, max: 27.6, unit: "kg/m³",  name: "Densitas",  grad: "linear-gradient(to right,#00204d,#414d6b,#7c7b78,#bbaa6f,#ffea46)" },
+      sh:      { min: 1.2,  max: 6.5,  unit: "SH",     name: "Simpson-H", grad: "linear-gradient(to right,#ef4444,#f59e0b,#2dd4bf,#0284c7,#1e3a8a)" },
+      dhw:     { min: 0.0,  max: 14.0, unit: "°C-mgg", name: "DHW",       grad: "linear-gradient(to right,#fef08a,#fdba74,#f97316,#dc2626,#7f1d1d)" },
+      gamma:   { min: 0.0,  max: 3.0,  unit: "γ",      name: "Int. Tide", grad: "linear-gradient(to right,#0f172a,#0284c7,#2dd4bf,#facc15,#ef4444)" },
+    };
+
+    function rampColor(t, stops) {
+      t = Math.max(0, Math.min(1, t));
+      const p = t * (stops.length - 1);
+      const i = Math.min(stops.length - 2, Math.floor(p));
+      const f = p - i;
+      return [
+        (stops[i][0] + f * (stops[i+1][0] - stops[i][0])) / 255,
+        (stops[i][1] + f * (stops[i+1][1] - stops[i][1])) / 255,
+        (stops[i][2] + f * (stops[i+1][2] - stops[i][2])) / 255,
+      ];
+    }
+
+    const STOPS_TURBO = [[48,18,59],[65,69,171],[43,176,127],[250,186,57],[228,70,10],[122,4,3]];
+    const STOPS_VIRIDIS = [[68,1,84],[59,82,139],[33,145,140],[94,201,98],[253,231,37]];
+    const STOPS_SH = [[239,68,68],[245,158,11],[45,212,191],[2,132,199],[30,58,138]];
+    const STOPS_CUR = [[15,23,42],[2,132,199],[45,212,191],[250,204,21],[239,68,68]];
+
+    function mapColor(val, variable) {
+      const c = VAR_CFG[variable];
+      const norm = (val - c.min) / (c.max - c.min);
+      if (variable === "psal") return rampColor(norm, STOPS_VIRIDIS);
+      if (variable === "sh") return rampColor(norm, STOPS_SH);
+      if (variable === "current" || variable === "gamma") return rampColor(norm, STOPS_CUR);
+      return rampColor(norm, STOPS_TURBO);
+    }
+
+    function springNeapFactor(day) {
+      return 0.95 + 0.23 * Math.cos(2 * Math.PI * (day - 15) / 14.76);
+    }
+
+    function interpArgo(depthPos, field, year) {
+      const zs = D.argo.z;
+      const suf = year === 2016 ? "16" : year === 2024 ? "24" : "25";
+      const prefix = field === "temp" ? "t" : field === "psal" ? "s" : field === "sigma0" ? "sig" : "n2_";
+      const arr = D.argo[prefix + suf];
+      if (depthPos <= zs[0]) return arr[0];
+      if (depthPos >= zs[zs.length - 1]) return arr[arr.length - 1];
+      const idx = Math.floor(depthPos / 20);
+      const f = (depthPos - zs[idx]) / 20;
+      return arr[idx] + f * (arr[idx + 1] - arr[idx]);
+    }
+
+    function sampleVelocityGrid(j, i, hourFloat, dayVal, zM = 0) {
+      const lon = D.meta.lon_min + (j / (D.meta.nx - 1)) * (D.meta.lon_max - D.meta.lon_min);
+      const lat = D.meta.lat_max - (i / (D.meta.ny - 1)) * (D.meta.lat_max - D.meta.lat_min);
+      const tl = D.tpxo_vel.lat, tn = D.tpxo_vel.lon;
+      const ti = Math.max(0, Math.min(tl.length - 1, Math.round(((lat - tl[0]) / (tl[tl.length - 1] - tl[0])) * (tl.length - 1))));
+      const tj = Math.max(0, Math.min(tn.length - 1, Math.round(((lon - tn[0]) / (tn[tn.length - 1] - tn[0])) * (tn.length - 1))));
+      const h0 = Math.floor(hourFloat) % 24;
+      const h1 = (h0 + 1) % 24;
+      const f = hourFloat - Math.floor(hourFloat);
+      const sn = springNeapFactor(dayVal);
+      const zAtten = Math.max(0.35, Math.exp(-zM / 900.0));
+      const u = (D.tpxo_vel.u[h0][ti][tj] * (1 - f) + D.tpxo_vel.u[h1][ti][tj] * f) * sn * zAtten;
+      const v = (D.tpxo_vel.v[h0][ti][tj] * (1 - f) + D.tpxo_vel.v[h1][ti][tj] * f) * sn * zAtten;
+      return [u, v];
+    }
+
+    function getCellValue(i, j, zM, variable, year, monthIdx, dayVal, hourVal) {
+      const idx = i * D.meta.nx + j;
+      const e = D.elev[idx];
+      if (e === null || e >= 0) return null;
+      const h = -e;
+      const effZ = zM < 0 ? h : zM;
+      if (zM >= 0 && h < zM) return null;
+
+      const sh = D.sh[idx] ?? 4.0;
+      const gam = D.gamma[idx] ?? 0.5;
+
+      if (variable === "sh") return sh;
+      if (variable === "gamma") return gam;
+      if (variable === "current") {
+        const [u, v] = sampleVelocityGrid(j, i, hourVal, dayVal, effZ);
+        return Math.hypot(u, v);
+      }
+
+      const lat = D.meta.lats[i], lon = D.meta.lons[j];
+      const glat = D.dhw_monthly.grid_lat, glon = D.dhw_monthly.grid_lon;
+      const di = Math.max(0, Math.min(glat.length - 1, Math.round(((lat - glat[0]) / (glat[glat.length - 1] - glat[0])) * (glat.length - 1))));
+      const dj = Math.max(0, Math.min(glon.length - 1, Math.round(((lon - glon[0]) / (glon[glon.length - 1] - glon[0])) * (glon.length - 1))));
+      let dhwLoc;
+      if (year === 2016 && D.dhw_monthly.cube_2016) {
+        dhwLoc = D.dhw_monthly.cube_2016[monthIdx][di][dj];
+      } else if (year === 2024) {
+        dhwLoc = D.dhw_monthly.cube[monthIdx][di][dj];
+      } else {
+        dhwLoc = D.dhw_monthly.cube[monthIdx][di][dj] * 0.72;
+      }
+      if (variable === "dhw") return dhwLoc;
+
+      const mixFac = Math.max(0, Math.min(1, (2.7 - sh) / 1.5)) * Math.exp(-effZ / 180);
+      const tSeas = D.seasonal.t_anom[monthIdx] * Math.exp(-effZ / 120);
+      const sSeas = D.seasonal.s_anom[monthIdx] * Math.exp(-effZ / 120);
+      const diurnal = 0.14 * Math.sin(((hourVal - 8) / 24) * 2 * Math.PI) * Math.exp(-effZ / 25);
+
+      const baseVal = interpArgo(effZ, variable, year);
+      if (variable === "temp") return baseVal + tSeas + diurnal - mixFac * 1.15 + (dhwLoc - 3.0) * 0.08 * Math.exp(-effZ / 60);
+      if (variable === "psal") return baseVal + sSeas + mixFac * 0.14;
+      if (variable === "sigma0") return baseVal + mixFac * 0.35 - tSeas * 0.25;
+      return baseVal;
+    }
+
+    function elevToY(elevM) { return (elevM / 2400.0) * (state.exag * 0.65); }
+    function gridToXZ(i, j) { return [(j / (D.meta.nx - 1) - 0.5) * WORLD_W, (i / (D.meta.ny - 1) - 0.5) * WORLD_H]; }
+
+    function initThree() {
+      const container = document.getElementById("canvas3d");
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x050b14);
+      scene.fog = new THREE.FogExp2(0x050b14, 0.002);
+
+      camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.5, 1000);
+      camera.position.set(18, 68, 92);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.appendChild(renderer.domElement);
+
+      controls = new OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.maxPolarAngle = Math.PI * 0.49;
+
+      scene.add(new THREE.AmbientLight(0xdbeafe, 0.78));
+      const dir1 = new THREE.DirectionalLight(0xffffff, 1.05);
+      dir1.position.set(80, 140, 70);
+      scene.add(dir1);
+      const dir2 = new THREE.DirectionalLight(0x38bdf8, 0.42);
+      dir2.position.set(-90, 50, -60);
+      scene.add(dir2);
+
+      oceanGroup = new THREE.Group();
+      scene.add(oceanGroup);
+      probeGroup = new THREE.Group();
+      scene.add(probeGroup);
+      boxGroup = new THREE.Group();
+      scene.add(boxGroup);
+
+      buildTerrain();
+      buildOceanLayers();
+      buildCurtain();
+      init3DArrows();
+      initParticles();
+      updateSelectionVisuals();
+      buildPlaceLabels();
+
+      const raycaster = new THREE.Raycaster();
+      const mouse = new THREE.Vector2();
+      let downPos = { x: 0, y: 0 };
+
+      renderer.domElement.addEventListener("pointerdown", (e) => { downPos = { x: e.clientX, y: e.clientY }; });
+      renderer.domElement.addEventListener("pointerup", (e) => {
+        if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 5) return;
+        mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+        mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(mouse, camera);
+        const targets = [...oceanGroup.children, terrainMesh];
+        const hits = raycaster.intersectObjects(targets);
+        if (hits.length > 0) {
+          const pt = hits[0].point;
+          const j = Math.max(0, Math.min(D.meta.nx - 1, Math.round(((pt.x / WORLD_W) + 0.5) * (D.meta.nx - 1))));
+          const i = Math.max(0, Math.min(D.meta.ny - 1, Math.round(((pt.z / WORLD_H) + 0.5) * (D.meta.ny - 1))));
+          if (D.elev[i * D.meta.nx + j] < 0) {
+            if (state.selectMode === "point") {
+              state.selectedI = i; state.selectedJ = j;
+            } else {
+              const halfI = Math.max(3, Math.floor((state.boxI1 - state.boxI0) / 2));
+              const halfJ = Math.max(3, Math.floor((state.boxJ1 - state.boxJ0) / 2));
+              state.boxI0 = Math.max(0, i - halfI); state.boxI1 = Math.min(D.meta.ny - 1, i + halfI);
+              state.boxJ0 = Math.max(0, j - halfJ); state.boxJ1 = Math.min(D.meta.nx - 1, j + halfJ);
+              syncBoxSliders();
+            }
+            updateSelectionVisuals();
+            updateTelemetryPanel();
+          }
+        }
+      });
+
+      window.addEventListener("resize", () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      animate();
+    }
+
+    function buildTerrain() {
+      if (terrainMesh) scene.remove(terrainMesh);
+      const ny = D.meta.ny, nx = D.meta.nx;
+      const geo = new THREE.PlaneGeometry(WORLD_W, WORLD_H, nx - 1, ny - 1);
+      geo.rotateX(-Math.PI / 2);
+      const pos = geo.attributes.position;
+      const colors = new Float32Array(pos.count * 3);
+
+      for (let i = 0; i < ny; i++) {
+        for (let j = 0; j < nx; j++) {
+          const idx = i * nx + j;
+          const e = D.elev[idx] ?? 0;
+          pos.setY(idx, elevToY(e));
+          if (e >= 0) {
+            const hNorm = Math.min(1, e / 600);
+            colors[idx * 3] = 0.14 + hNorm * 0.42;
+            colors[idx * 3 + 1] = 0.34 + hNorm * 0.25;
+            colors[idx * 3 + 2] = 0.20 + hNorm * 0.10;
+          } else {
+            const dNorm = Math.min(1, -e / 2000);
+            colors[idx * 3] = 0.05 * (1 - dNorm) + 0.02;
+            colors[idx * 3 + 1] = 0.16 * (1 - dNorm) + 0.05;
+            colors[idx * 3 + 2] = 0.28 * (1 - dNorm) + 0.12;
+          }
+        }
+      }
+      geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+      geo.computeVertexNormals();
+      terrainMesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+      scene.add(terrainMesh);
+    }
+
+    function buildSingleDepthMesh(zM, opac) {
+      const ny = D.meta.ny, nx = D.meta.nx;
+      const geo = new THREE.PlaneGeometry(WORLD_W, WORLD_H, nx - 1, ny - 1);
+      geo.rotateX(-Math.PI / 2);
+      const pos = geo.attributes.position;
+      const colors = new Float32Array(pos.count * 3);
+      const isSeabed = zM < 0;
+
+      for (let i = 0; i < ny; i++) {
+        for (let j = 0; j < nx; j++) {
+          const idx = i * nx + j;
+          const e = D.elev[idx];
+          const val = getCellValue(i, j, zM, state.variable, state.year, state.month, state.day, state.hour);
+          if (val === null) {
+            pos.setY(idx, elevToY(e ?? 0) - 1.8);
+            colors[idx * 3] = 0.03; colors[idx * 3 + 1] = 0.07; colors[idx * 3 + 2] = 0.12;
+          } else {
+            pos.setY(idx, isSeabed ? elevToY(e) + 0.2 : elevToY(-zM));
+            const [r, g, b] = mapColor(val, state.variable);
+            colors[idx * 3] = r; colors[idx * 3 + 1] = g; colors[idx * 3 + 2] = b;
+          }
+        }
+      }
+      geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+      return new THREE.Mesh(
+        geo,
+        new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: opac, side: THREE.DoubleSide })
+      );
+    }
+
+    function buildOceanLayers() {
+      while (oceanGroup.children.length) oceanGroup.remove(oceanGroup.children[0]);
+      if (gridLinesObj) scene.remove(gridLinesObj);
+
+      if (state.depthM === -2) {
+        [0, 50, 150, 500].forEach((z, k) => {
+          oceanGroup.add(buildSingleDepthMesh(z, k === 0 ? state.opacity * 0.52 : state.opacity * 0.62));
+        });
+      } else {
+        oceanGroup.add(buildSingleDepthMesh(state.depthM, state.opacity));
+      }
+
+      if (state.showGridLines) {
+        const ny = D.meta.ny, nx = D.meta.nx;
+        const lineVerts = [];
+        const isSeabed = state.depthM === -1;
+        const zRef = state.depthM < 0 ? 0 : state.depthM;
+        const yConst = elevToY(-zRef) + 0.1;
+        for (let i = 0; i < ny; i += 3) {
+          for (let j = 0; j < nx - 1; j++) {
+            const e1 = D.elev[i * nx + j], e2 = D.elev[i * nx + j + 1];
+            if (e1 < 0 && e2 < 0 && (isSeabed || (-e1 >= zRef && -e2 >= zRef))) {
+              const [x1, z1] = gridToXZ(i, j), [x2, z2] = gridToXZ(i, j + 1);
+              lineVerts.push(x1, isSeabed ? elevToY(e1) + 0.25 : yConst, z1, x2, isSeabed ? elevToY(e2) + 0.25 : yConst, z2);
+            }
+          }
+        }
+        for (let j = 0; j < nx; j += 3) {
+          for (let i = 0; i < ny - 1; i++) {
+            const e1 = D.elev[i * nx + j], e2 = D.elev[(i + 1) * nx + j];
+            if (e1 < 0 && e2 < 0 && (isSeabed || (-e1 >= zRef && -e2 >= zRef))) {
+              const [x1, z1] = gridToXZ(i, j), [x2, z2] = gridToXZ(i + 1, j);
+              lineVerts.push(x1, isSeabed ? elevToY(e1) + 0.25 : yConst, z1, x2, isSeabed ? elevToY(e2) + 0.25 : yConst, z2);
+            }
+          }
+        }
+        const lg = new THREE.BufferGeometry();
+        lg.setAttribute("position", new THREE.Float32BufferAttribute(lineVerts, 3));
+        gridLinesObj = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.2 }));
+        scene.add(gridLinesObj);
+      }
+      updateColorbarUI();
+    }
+
+    const dummyObj = new THREE.Object3D();
+    const tmpColor = new THREE.Color();
+
+    function init3DArrows() {
+      arrowCells = [];
+      for (let i = 2; i < D.meta.ny - 2; i += 4) {
+        for (let j = 2; j < D.meta.nx - 2; j += 4) {
+          const e = D.elev[i * D.meta.nx + j];
+          if (e !== null && e < -10) arrowCells.push({ i, j, h: -e });
+        }
+      }
+      const coneGeo = new THREE.ConeGeometry(0.52, 2.3, 7);
+      coneGeo.rotateX(Math.PI / 2);
+      const mat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      arrowMesh = new THREE.InstancedMesh(coneGeo, mat, arrowCells.length);
+      scene.add(arrowMesh);
+      update3DArrows();
+    }
+
+    function update3DArrows() {
+      if (!arrowMesh) return;
+      arrowMesh.visible = state.showArrows;
+      if (!state.showArrows) return;
+
+      const zArrow = state.depthM >= 0 ? state.depthM : 0;
+      let maxSpd = 0, cnt = 0;
+
+      arrowCells.forEach((c, k) => {
+        if (c.h < zArrow) {
+          dummyObj.scale.set(0, 0, 0);
+          dummyObj.updateMatrix();
+          arrowMesh.setMatrixAt(k, dummyObj.matrix);
+          return;
+        }
+        const [u, v] = sampleVelocityGrid(c.j, c.i, state.hour, state.day, zArrow);
+        const spd = Math.hypot(u, v);
+        if (spd > maxSpd) maxSpd = spd; cnt++;
+
+        const [x, z] = gridToXZ(c.i, c.j);
+        const y = elevToY(-zArrow) + 0.75;
+        dummyObj.position.set(x, y, z);
+        dummyObj.lookAt(x + u * 10, y, z - v * 10);
+        const sc = Math.max(0.35, Math.min(2.1, spd * 1.35));
+        dummyObj.scale.set(sc * 0.75, sc * 0.75, sc * 1.25);
+        dummyObj.updateMatrix();
+        arrowMesh.setMatrixAt(k, dummyObj.matrix);
+
+        const [r, g, b] = rampColor(Math.min(1, spd / 1.5), STOPS_CUR);
+        tmpColor.setRGB(r, g, b);
+        arrowMesh.setColorAt(k, tmpColor);
+      });
+
+      arrowMesh.instanceMatrix.needsUpdate = true;
+      if (arrowMesh.instanceColor) arrowMesh.instanceColor.needsUpdate = true;
+      document.getElementById("lblSpdNow").textContent = cnt > 0 ? `Max ${maxSpd.toFixed(2)} m/s` : "-";
+    }
+
+    function buildCurtain() {
+      if (curtainMesh) scene.remove(curtainMesh);
+      if (!state.showCurtain) return;
+
+      const isLat = state.curtainAxis === "lat";
+      const nHor = isLat ? D.meta.nx : D.meta.ny;
+      const nVer = 30, maxD = 1600;
+      const positions = [], colors = [], indices = [];
+
+      for (let k = 0; k < nVer; k++) {
+        const zM = (k / (nVer - 1)) * maxD;
+        for (let h = 0; h < nHor; h++) {
+          const i = isLat ? state.curtainIdx : h;
+          const j = isLat ? h : state.curtainIdx;
+          const [x, z] = gridToXZ(i, j);
+          const e = D.elev[i * D.meta.nx + j] ?? 0;
+          const locD = e < 0 ? Math.min(zM, -e) : 0;
+          positions.push(x, elevToY(-locD), z);
+          const v = getCellValue(i, j, locD, state.variable, state.year, state.month, state.day, state.hour);
+          const [r, g, b] = v === null ? [0.08, 0.12, 0.18] : mapColor(v, state.variable);
+          colors.push(r, g, b);
+        }
+      }
+      for (let k = 0; k < nVer - 1; k++) {
+        for (let h = 0; h < nHor - 1; h++) {
+          const a = k * nHor + h, b = a + 1, c = (k + 1) * nHor + h, d = c + 1;
+          indices.push(a, c, b, b, c, d);
+        }
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+      geo.setIndex(indices);
+      curtainMesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.92, side: THREE.DoubleSide }));
+      scene.add(curtainMesh);
+
+      document.getElementById("lblCurtainPos").textContent = isLat
+        ? `${Math.abs(D.meta.lats[state.curtainIdx]).toFixed(2)}°LS`
+        : `${D.meta.lons[state.curtainIdx].toFixed(2)}°BT`;
+    }
+
+    function updateSelectionVisuals() {
+      while (probeGroup.children.length) probeGroup.remove(probeGroup.children[0]);
+      while (boxGroup.children.length) boxGroup.remove(boxGroup.children[0]);
+
+      if (state.selectMode === "point") {
+        const i = state.selectedI, j = state.selectedJ;
+        const e = D.elev[i * D.meta.nx + j] ?? -100;
+        const [x, z] = gridToXZ(i, j);
+        const yTop = elevToY(0) + 1.8, yBot = elevToY(e);
+
+        probeGroup.add(new THREE.Line(
+          new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x, yTop, z), new THREE.Vector3(x, yBot, z)]),
+          new THREE.LineBasicMaterial({ color: 0xfef08a })
+        ));
+        const ring = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.5, 24), new THREE.MeshBasicMaterial({ color: 0xfef08a, side: THREE.DoubleSide }));
+        ring.rotation.x = -Math.PI / 2; ring.position.set(x, elevToY(0) + 0.4, z);
+        probeGroup.add(ring);
+        const dot = new THREE.Mesh(new THREE.SphereGeometry(0.75, 12, 12), new THREE.MeshBasicMaterial({ color: 0x2dd4bf }));
+        dot.position.set(x, yBot + 0.3, z);
+        probeGroup.add(dot);
+      } else {
+        const [x0, z0] = gridToXZ(state.boxI0, state.boxJ0);
+        const [x1, z1] = gridToXZ(state.boxI1, state.boxJ1);
+        let maxD = 100;
+        for (let i = state.boxI0; i <= state.boxI1; i++) {
+          for (let j = state.boxJ0; j <= state.boxJ1; j++) {
+            const e = D.elev[i * D.meta.nx + j];
+            if (e !== null && e < 0 && -e > maxD) maxD = -e;
+          }
+        }
+        const w = Math.max(1, Math.abs(x1 - x0)), d = Math.max(1, Math.abs(z1 - z0));
+        const yTop = elevToY(0) + 1.0, yBot = elevToY(-maxD);
+        const hBox = Math.max(2, yTop - yBot);
+
+        const bGeo = new THREE.BoxGeometry(w, hBox, d);
+        const edges = new THREE.LineSegments(new THREE.EdgesGeometry(bGeo), new THREE.LineBasicMaterial({ color: 0xfef08a }));
+        edges.position.set((x0 + x1) / 2, (yTop + yBot) / 2, (z0 + z1) / 2);
+        boxGroup.add(edges);
+
+        const fillMesh = new THREE.Mesh(bGeo, new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.12, side: THREE.DoubleSide }));
+        fillMesh.position.copy(edges.position);
+        boxGroup.add(fillMesh);
+      }
+    }
+
+    function respawnParticle(k) {
+      for (let t = 0; t < 25; t++) {
+        const j = Math.random() * (D.meta.nx - 1), i = Math.random() * (D.meta.ny - 1);
+        const e = D.elev[Math.floor(i) * D.meta.nx + Math.floor(j)];
+        if (e !== null && e < -15) {
+          partPos[k * 3] = j; partPos[k * 3 + 1] = i;
+          partPos[k * 3 + 2] = Math.min(-e * 0.75, Math.random() * 260);
+          partLife[k] = 40 + Math.random() * 80;
+          return;
+        }
+      }
+    }
+
+    function initParticles() {
+      for (let k = 0; k < N_PART; k++) respawnParticle(k);
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(N_PART * 6), 3));
+      geo.setAttribute("color", new THREE.BufferAttribute(new Float32Array(N_PART * 6), 3));
+      particleLines = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.85 }));
+      scene.add(particleLines);
+    }
+
+    function stepParticles() {
+      particleLines.visible = state.showFlow;
+      if (!state.showFlow) return;
+      const posAttr = particleLines.geometry.attributes.position;
+      const colAttr = particleLines.geometry.attributes.color;
+
+      for (let k = 0; k < N_PART; k++) {
+        let j = partPos[k * 3], i = partPos[k * 3 + 1], zM = partPos[k * 3 + 2];
+        const [u, v] = sampleVelocityGrid(j, i, state.hour, state.day, zM);
+        const spd = Math.hypot(u, v);
+        const nj = j + u * 0.25 * state.tempo, ni = i - v * 0.25 * state.tempo;
+        partLife[k] -= 1;
+
+        const out = nj < 1 || nj >= D.meta.nx - 2 || ni < 1 || ni >= D.meta.ny - 2;
+        const eCheck = out ? 10 : D.elev[Math.floor(ni) * D.meta.nx + Math.floor(nj)];
+        if (out || eCheck === null || eCheck >= -5 || partLife[k] <= 0) { respawnParticle(k); continue; }
+
+        const [x1, z1] = gridToXZ(i, j), [x2, z2] = gridToXZ(ni, nj);
+        const y = elevToY(-Math.min(zM, -eCheck * 0.85)) + 0.3;
+        posAttr.setXYZ(k * 2, x1, y, z1);
+        posAttr.setXYZ(k * 2 + 1, x2 + (x2 - x1) * 2.5, y, z2 + (z2 - z1) * 2.5);
+
+        let r, g, b;
+        if (state.particleColor === "speed") [r, g, b] = rampColor(Math.min(1, spd / 1.5), STOPS_CUR);
+        else if (state.particleColor === "b4") {
+          const sh = D.sh[Math.floor(ni) * D.meta.nx + Math.floor(nj)] ?? 4.0;
+          [r, g, b] = sh < 2.7 ? [0.18, 0.83, 0.75] : [0.96, 0.45, 0.25];
+        } else [r, g, b] = rampColor((interpArgo(zM, "temp", state.year) - 4) / 26.5, STOPS_TURBO);
+
+        colAttr.setXYZ(k * 2, r, g, b); colAttr.setXYZ(k * 2 + 1, r, g, b);
+        partPos[k * 3] = nj; partPos[k * 3 + 1] = ni;
+      }
+      posAttr.needsUpdate = true;
+      colAttr.needsUpdate = true;
+    }
+
+    let labelEls = [];
+    function buildPlaceLabels() {
+      const wrap = document.getElementById("labelsLayer");
+      wrap.innerHTML = "";
+      labelEls = D.places.map((p) => {
+        const el = document.createElement("div");
+        el.className = "place-tag"; el.textContent = p.name;
+        wrap.appendChild(el);
+        return { el, p };
+      });
+    }
+
+    function updatePlaceLabels() {
+      const wrap = document.getElementById("labelsLayer");
+      wrap.style.display = state.showLabels ? "block" : "none";
+      if (!state.showLabels) return;
+      const vec = new THREE.Vector3();
+      labelEls.forEach(({ el, p }) => {
+        const j = ((p.lon - D.meta.lon_min) / (D.meta.lon_max - D.meta.lon_min)) * (D.meta.nx - 1);
+        const i = ((D.meta.lat_max - p.lat) / (D.meta.lat_max - D.meta.lat_min)) * (D.meta.ny - 1);
+        const [x, z] = gridToXZ(i, j);
+        vec.set(x, elevToY(p.z) + 2.0, z).project(camera);
+        if (vec.z > 1) { el.style.display = "none"; return; }
+        el.style.display = "block";
+        el.style.left = `${(vec.x * 0.5 + 0.5) * window.innerWidth}px`;
+        el.style.top = `${(-vec.y * 0.5 + 0.5) * window.innerHeight}px`;
+      });
+    }
+
+    function getSelectedCells() {
+      const cells = [];
+      if (state.selectMode === "point") {
+        cells.push([state.selectedI, state.selectedJ]);
+      } else {
+        for (let i = state.boxI0; i <= state.boxI1; i++) {
+          for (let j = state.boxJ0; j <= state.boxJ1; j++) {
+            const e = D.elev[i * D.meta.nx + j];
+            if (e !== null && e < 0) cells.push([i, j]);
+          }
+        }
+      }
+      return cells.length ? cells : [[state.selectedI, state.selectedJ]];
+    }
+
+    function updateTelemetryPanel() {
+      const cells = getSelectedCells();
+      const cellAreaKm2 = (D.meta.dx_m * D.meta.dy_m) / 1e6;
+      const zEval = state.depthM < 0 ? 0 : state.depthM;
+
+      let sumH = 0, maxH = 0, sumSH = 0, sumT = 0, sumS = 0, sumU = 0, sumDhw = 0, cnt = 0;
+      cells.forEach(([i, j]) => {
+        const idx = i * D.meta.nx + j;
+        const e = D.elev[idx];
+        if (e === null || e >= 0) return;
+        const h = -e;
+        sumH += h; if (h > maxH) maxH = h;
+        sumSH += D.sh[idx] ?? 4.0;
+        const ze = state.depthM === -1 ? h : Math.min(zEval, h);
+        sumT += getCellValue(i, j, ze, "temp", state.year, state.month, state.day, state.hour) ?? 28.0;
+        sumS += getCellValue(i, j, ze, "psal", state.year, state.month, state.day, state.hour) ?? 34.5;
+        sumU += getCellValue(i, j, ze, "current", state.year, state.month, state.day, state.hour) ?? 0.2;
+        sumDhw += getCellValue(i, j, 0, "dhw", state.year, state.month, state.day, state.hour) ?? 0.0;
+        cnt++;
+      });
+      if (cnt === 0) return;
+
+      const mH = sumH / cnt, mSH = sumSH / cnt, mT = sumT / cnt, mS = sumS / cnt, mU = sumU / cnt, mDhw = sumDhw / cnt;
+      const areaKm2 = cnt * cellAreaKm2;
+      const volKm3 = (sumH / 1000.0) * cellAreaKm2;
+
+      if (state.selectMode === "point") {
+        const [i, j] = cells[0];
+        document.getElementById("lblGridCoord").textContent = `Titik Grid: ${D.meta.lons[j].toFixed(3)}°BT, ${Math.abs(D.meta.lats[i]).toFixed(3)}°LS`;
+        document.getElementById("lblGridIdx").textContent = `Sel (B${i}, K${j}) • Dasar ${mH.toFixed(0)} m • ${D.seasonal.months[state.month]} ${state.year}`;
+        document.getElementById("k1Title").textContent = "Kedalaman & SH";
+        document.getElementById("kDepth").textContent = `${mH.toFixed(0)} m`;
+        document.getElementById("kSH").textContent = `SH: ${mSH.toFixed(2)}`;
+      } else {
+        document.getElementById("lblGridCoord").textContent = `Kotak Area (${cnt} sel laut • ${areaKm2.toFixed(0)} km²)`;
+        document.getElementById("lblGridIdx").textContent = `${D.meta.lons[state.boxJ0].toFixed(2)}–${D.meta.lons[state.boxJ1].toFixed(2)}°BT, ${Math.abs(D.meta.lats[state.boxI0]).toFixed(2)}–${Math.abs(D.meta.lats[state.boxI1]).toFixed(2)}°LS`;
+        document.getElementById("k1Title").textContent = "Luas & Volume Air";
+        document.getElementById("kDepth").textContent = `${areaKm2.toFixed(0)} km²`;
+        document.getElementById("kSH").textContent = `Vol: ${volKm3.toFixed(1)} km³ | h̄: ${mH.toFixed(0)}m`;
+      }
+
+      const b4 = mSH < 2.7 ? "Refugia Teraduk" : (mU >= 0.45 && mH > 100 ? "Adveksi Hangat" : "Terstratifikasi");
+      const badge = document.getElementById("badgeB4");
+      badge.textContent = b4;
+      badge.style.background = mSH < 2.7 ? "#0f766e" : (mU >= 0.45 ? "#d97706" : "#b91c1c");
+
+      document.getElementById("kTemp").textContent = `${mT.toFixed(2)} °C`;
+      document.getElementById("kPsal").textContent = `S: ${mS.toFixed(2)} PSU`;
+      document.getElementById("kCur").textContent = `${mU.toFixed(2)} m/s`;
+      document.getElementById("kDhw").textContent = `DHW: ${mDhw.toFixed(2)} °C-mg`;
+
+      drawTimeSeriesCanvas(cells);
+      drawCrossSectionCanvas();
+      drawProfileCanvas(maxH, cells);
+    }
+
+    function drawTimeSeriesCanvas(cells) {
+      const cv = document.getElementById("cvTimeSeries");
+      const ctx = cv.getContext("2d");
+      const W = cv.width, H = cv.height;
+      ctx.clearRect(0, 0, W, H);
+
+      const padL = 38, padR = 10, padT = 18, padB = 22;
+      const pW = W - padL - padR, pH = H - padT - padB;
+      const sampleCells = cells.length > 25 ? cells.filter((_, k) => k % Math.ceil(cells.length / 25) === 0) : cells;
+
+      if (state.variable === "current") {
+        document.getElementById("lblTsTitle").textContent = "SIKLUS ARUS PASUT 24 JAM (AREA TERPILIH)";
+        document.getElementById("lblTsUnit").textContent = "Satuan: m/s";
+        const spds = [];
+        for (let hr = 0; hr < 24; hr++) {
+          let s = 0;
+          sampleCells.forEach(([i, j]) => { const [u, v] = sampleVelocityGrid(j, i, hr, state.day, Math.max(0, state.depthM)); s += Math.hypot(u, v); });
+          spds.push(s / sampleCells.length);
+        }
+        const maxV = Math.max(0.5, ...spds) * 1.15;
+        drawAxes(ctx, padL, padT, pW, pH, 0, maxV, "m/s", ["00h", "06h", "12h", "18h", "23h"]);
+        plotSeries(ctx, spds, 0, maxV, padL, padT, pW, pH, "#38bdf8");
+        const tx = padL + (state.hour / 23.9) * pW;
+        ctx.strokeStyle = "#facc15"; ctx.beginPath(); ctx.moveTo(tx, padT); ctx.lineTo(tx, padT + pH); ctx.stroke();
+        return;
+      }
+
+      const vKey = (state.variable === "sh" || state.variable === "gamma") ? "temp" : state.variable;
+      const cfg = VAR_CFG[vKey];
+      document.getElementById("lblTsTitle").textContent = `EVOLUSI 12 BULAN ${cfg.name.toUpperCase()} (2016 vs 2024 vs 2025)`;
+      document.getElementById("lblTsUnit").textContent = `Satuan: ${cfg.unit}`;
+
+      const getYrArr = (yr) => {
+        const arr = [];
+        for (let m = 0; m < 12; m++) {
+          let sum = 0, n = 0;
+          sampleCells.forEach(([i, j]) => {
+            const v = getCellValue(i, j, Math.max(0, state.depthM), vKey, yr, m, state.day, 12);
+            if (v !== null) { sum += v; n++; }
+          });
+          arr.push(n > 0 ? sum / n : 0);
+        }
+        return arr;
+      };
+
+      const a16 = getYrArr(2016), a24 = getYrArr(2024), a25 = getYrArr(2025);
+      const allV = [...a16, ...a24, ...a25];
+      let minV = Math.min(...allV), maxV = Math.max(...allV);
+      if (maxV - minV < 0.2) { minV -= 0.5; maxV += 0.5; } else { const pad = (maxV - minV) * 0.15; minV -= pad; maxV += pad; }
+
+      drawAxes(ctx, padL, padT, pW, pH, minV, maxV, cfg.unit, ["Jan", "Apr", "Jul", "Okt", "Des"]);
+      plotSeries(ctx, a16, minV, maxV, padL, padT, pW, pH, "#38bdf8", [3, 3]);
+      plotSeries(ctx, a24, minV, maxV, padL, padT, pW, pH, "#f97316");
+      plotSeries(ctx, a25, minV, maxV, padL, padT, pW, pH, "#2dd4bf", [5, 2]);
+
+      const tx = padL + (state.month / 11) * pW;
+      ctx.strokeStyle = "rgba(254,240,138,0.65)"; ctx.beginPath(); ctx.moveTo(tx, padT); ctx.lineTo(tx, padT + pH); ctx.stroke();
+
+      ctx.font = "9px Segoe UI";
+      ctx.fillStyle = "#38bdf8"; ctx.fillText("-- 2016", padL + 4, 11);
+      ctx.fillStyle = "#f97316"; ctx.fillText("— 2024", padL + 52, 11);
+      ctx.fillStyle = "#2dd4bf"; ctx.fillText("-- 2025", padL + 100, 11);
+    }
+
+    function drawAxes(ctx, padL, padT, pW, pH, minV, maxV, unit, xLabels) {
+      ctx.strokeStyle = "rgba(148,163,184,0.22)"; ctx.lineWidth = 1;
+      for (let g = 0; g <= 2; g++) {
+        const y = padT + (g / 2) * pH;
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + pW, y); ctx.stroke();
+        const val = maxV - (g / 2) * (maxV - minV);
+        ctx.fillStyle = "#94a3b8"; ctx.font = "9px Segoe UI";
+        ctx.fillText(val.toFixed(1), 3, y + 3);
+      }
+      xLabels.forEach((lbl, k) => {
+        const x = padL + (k / (xLabels.length - 1)) * (pW - 18);
+        ctx.fillStyle = "#94a3b8"; ctx.font = "9px Segoe UI";
+        ctx.fillText(lbl, x, padT + pH + 14);
+      });
+    }
+
+    function plotSeries(ctx, arr, minV, maxV, padL, padT, pW, pH, color, dash = []) {
+      ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 1.9; ctx.setLineDash(dash);
+      ctx.beginPath();
+      arr.forEach((v, k) => {
+        const x = padL + (k / (arr.length - 1)) * pW;
+        const y = padT + pH - ((v - minV) / (maxV - minV)) * pH;
+        k === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      });
+      ctx.stroke(); ctx.restore();
+    }
+
+    function drawCrossSectionCanvas() {
+      const cv = document.getElementById("cvCross");
+      const ctx = cv.getContext("2d");
+      const W = cv.width, H = cv.height;
+      ctx.clearRect(0, 0, W, H);
+
+      const isLat = state.curtainAxis === "lat";
+      const nHor = isLat ? D.meta.nx : D.meta.ny;
+      const dStepM = isLat ? D.meta.dx_m : D.meta.dy_m;
+      const maxD = 1500;
+      const padL = 38, padR = 8, padT = 8, padB = 22;
+      const pW = W - padL - padR, pH = H - padT - padB;
+
+      let wetAreaM2 = 0, transportM3s = 0;
+
+      for (let hx = 0; hx < nHor; hx++) {
+        const i = isLat ? state.curtainIdx : hx;
+        const j = isLat ? hx : state.curtainIdx;
+        const e = D.elev[i * D.meta.nx + j] ?? 0;
+        const x = padL + (hx / nHor) * pW;
+        const wCell = Math.ceil(pW / nHor) + 1;
+
+        if (e >= 0) {
+          ctx.fillStyle = "#1e293b"; ctx.fillRect(x, padT, wCell, pH);
+          continue;
+        }
+        const hLoc = -e;
+        wetAreaM2 += hLoc * dStepM;
+        const [u, v] = sampleVelocityGrid(j, i, state.hour, state.day, hLoc * 0.35);
+        transportM3s += (isLat ? v : u) * hLoc * dStepM;
+
+        const hClip = Math.min(hLoc, maxD);
+        for (let py = 0; py < 24; py++) {
+          const zM = (py / 24) * maxD;
+          const y = padT + (py / 24) * pH;
+          const hCell = Math.ceil(pH / 24) + 1;
+          if (zM > hClip) {
+            ctx.fillStyle = "#0b1322";
+          } else {
+            const val = getCellValue(i, j, zM, state.variable, state.year, state.month, state.day, state.hour) ?? 15;
+            const [r, g, b] = mapColor(val, state.variable);
+            ctx.fillStyle = `rgb(${Math.round(r*255)},${Math.round(g*255)},${Math.round(b*255)})`;
+          }
+          ctx.fillRect(x, y, wCell, hCell);
+        }
+      }
+
+      if (state.selectMode === "point") {
+        const frac = isLat ? state.selectedJ / (D.meta.nx - 1) : state.selectedI / (D.meta.ny - 1);
+        const px = padL + frac * pW;
+        ctx.strokeStyle = "#fef08a"; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(px, padT); ctx.lineTo(px, padT + pH); ctx.stroke();
+      } else {
+        const f0 = isLat ? state.boxJ0 / (D.meta.nx - 1) : state.boxI0 / (D.meta.ny - 1);
+        const f1 = isLat ? state.boxJ1 / (D.meta.nx - 1) : state.boxI1 / (D.meta.ny - 1);
+        ctx.strokeStyle = "#fef08a"; ctx.lineWidth = 1.5;
+        ctx.strokeRect(padL + f0 * pW, padT, (f1 - f0) * pW, pH);
+      }
+
+      ctx.fillStyle = "#94a3b8"; ctx.font = "9px Segoe UI";
+      ctx.fillText("0 m", 2, padT + 7);
+      ctx.fillText("750 m", 2, padT + pH * 0.5 + 3);
+      ctx.fillText("1500m", 2, padT + pH);
+      const xStart = isLat ? `${D.meta.lon_min.toFixed(1)}°BT` : `${Math.abs(D.meta.lat_max).toFixed(1)}°LS`;
+      const xMid   = isLat ? `${((D.meta.lon_min+D.meta.lon_max)/2).toFixed(1)}°BT` : `${Math.abs((D.meta.lat_min+D.meta.lat_max)/2).toFixed(1)}°LS`;
+      const xEnd   = isLat ? `${D.meta.lon_max.toFixed(1)}°BT` : `${Math.abs(D.meta.lat_min).toFixed(1)}°LS`;
+      ctx.fillText(xStart, padL, H - 5);
+      ctx.fillText(xMid, padL + pW * 0.45, H - 5);
+      ctx.fillText(xEnd, padL + pW - 32, H - 5);
+
+      const areaKm2 = wetAreaM2 / 1e6;
+      const qSv = Math.abs(transportM3s) / 1e6;
+      document.getElementById("lblCrossArea").textContent = `Luas: ${areaKm2.toFixed(1)} km² | Q: ${qSv.toFixed(2)} Sv`;
+      document.getElementById("lblCrossTitle").textContent = `PENAMPANG ${VAR_CFG[state.variable].name.toUpperCase()} (${VAR_CFG[state.variable].unit})`;
+    }
+
+    function drawProfileCanvas(maxLocalDepth, cells) {
+      const cv = document.getElementById("cvProfile");
+      const ctx = cv.getContext("2d");
+      const W = cv.width, H = cv.height;
+      ctx.clearRect(0, 0, W, H);
+
+      const maxZ = Math.max(100, Math.min(2000, Math.ceil(maxLocalDepth / 100) * 100));
+      document.getElementById("lblProfDepth").textContent = `0–${maxZ} m`;
+
+      const padL = 38, padR = 12, padT = 22, padB = 22;
+      const pW = W - padL - padR, pH = H - padT - padB;
+
+      ctx.strokeStyle = "rgba(148,163,184,0.2)"; ctx.lineWidth = 1;
+      for (let g = 0; g <= 2; g++) {
+        const y = padT + (g / 2) * pH;
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + pW, y); ctx.stroke();
+        ctx.fillStyle = "#94a3b8"; ctx.font = "9px Segoe UI";
+        ctx.fillText(`${Math.round((g / 2) * maxZ)}m`, 2, y + 3);
+      }
+
+      if (state.variable === "current") {
+        document.getElementById("lblProfTitle").textContent = "PROFIL VERTIKAL KECEPATAN ARUS (m/s)";
+        const [ci, cj] = cells[Math.floor(cells.length / 2)];
+        const [u0, v0] = sampleVelocityGrid(cj, ci, state.hour, state.day, 0);
+        const s0 = Math.hypot(u0, v0);
+        const maxU = Math.max(0.5, s0 * 1.25);
+
+        ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2; ctx.beginPath();
+        D.argo.z.forEach((z, k) => {
+          if (z > maxZ) return;
+          const uLoc = s0 * Math.max(0.35, Math.exp(-z / 900.0));
+          const x = padL + (uLoc / maxU) * pW;
+          const y = padT + (z / maxZ) * pH;
+          k === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+
+        ctx.fillStyle = "#38bdf8"; ctx.font = "9px Segoe UI";
+        ctx.fillText("0.0 m/s", padL, H - 5);
+        ctx.fillText(`${(maxU / 2).toFixed(2)}`, padL + pW * 0.45, H - 5);
+        ctx.fillText(`${maxU.toFixed(2)} m/s`, padL + pW - 36, H - 5);
+        return;
+      }
+
+      document.getElementById("lblProfTitle").textContent = "PROFIL VERTIKAL T (°C) & S (PSU): 2016/24/25";
+      const plotZ = (arr, minV, maxV, color, dash = []) => {
+        ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 1.8; ctx.setLineDash(dash);
+        ctx.beginPath();
+        let started = false;
+        D.argo.z.forEach((z, k) => {
+          if (z > maxZ) return;
+          const x = padL + ((arr[k] - minV) / (maxV - minV)) * pW;
+          const y = padT + (z / maxZ) * pH;
+          !started ? (ctx.moveTo(x, y), started = true) : ctx.lineTo(x, y);
+        });
+        ctx.stroke(); ctx.restore();
+      };
+
+      plotZ(D.argo.t16, 2, 31, "#94a3b8", [3, 3]);
+      plotZ(D.argo.t24, 2, 31, "#f97316");
+      plotZ(D.argo.t25, 2, 31, "#facc15", [5, 2]);
+      plotZ(D.argo.s24, 33.8, 35.6, "#2dd4bf");
+
+      ctx.font = "9px Segoe UI";
+      ctx.fillStyle = "#f97316";
+      ctx.fillText("2°C", padL, H - 5);
+      ctx.fillText("16°C (Suhu)", padL + pW * 0.4, H - 5);
+      ctx.fillText("31°C", padL + pW - 22, H - 5);
+
+      ctx.fillStyle = "#2dd4bf";
+      ctx.fillText("33.8 PSU", padL, 12);
+      ctx.fillText("34.7 (Salinitas)", padL + pW * 0.36, 12);
+      ctx.fillText("35.6", padL + pW - 20, 12);
+    }
+
+    function updateColorbarUI() {
+      const c = VAR_CFG[state.variable];
+      document.getElementById("cbarDiv").style.background = c.grad;
+      document.getElementById("cbMin").textContent = `${c.min} ${c.unit}`;
+      document.getElementById("cbMid").textContent = `${((c.min + c.max) / 2).toFixed(1)}`;
+      document.getElementById("cbMax").textContent = `${c.max} ${c.unit}`;
+      document.getElementById("lblVarYear").textContent = `${state.year}`;
+      document.getElementById("lblYearBar").textContent = `${state.year}`;
+    }
+
+    function syncBoxSliders() {
+      document.getElementById("rngLonMin").value = state.boxJ0;
+      document.getElementById("rngLonMax").value = state.boxJ1;
+      document.getElementById("rngLatMin").value = state.boxI0;
+      document.getElementById("rngLatMax").value = state.boxI1;
+      document.getElementById("lblLonMin").textContent = `${D.meta.lons[state.boxJ0].toFixed(2)}°BT`;
+      document.getElementById("lblLonMax").textContent = `${D.meta.lons[state.boxJ1].toFixed(2)}°BT`;
+      document.getElementById("lblLatMax").textContent = `${Math.abs(D.meta.lats[state.boxI0]).toFixed(2)}°LS`;
+      document.getElementById("lblLatMin").textContent = `${Math.abs(D.meta.lats[state.boxI1]).toFixed(2)}°LS`;
+    }
+
+    window.setYear = (yr) => {
+      state.year = yr;
+      ["yr2016", "yr2024", "yr2025"].forEach((id) => document.getElementById(id).classList.remove("active"));
+      document.getElementById(`yr${yr}`).classList.add("active");
+      buildOceanLayers(); buildCurtain(); updateTelemetryPanel();
+    };
+
+    window.setDepthMode = (dM, btn) => {
+      state.depthM = dM;
+      btn.parentElement.querySelectorAll(".chip").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById("lblDepth3D").textContent = dM === -2 ? "Multi (0–500 m)" : dM === -1 ? "Dasar Laut" : `${dM} m`;
+      if (dM >= 0) document.getElementById("rngDepth").value = dM;
+      buildOceanLayers(); update3DArrows(); updateTelemetryPanel();
+    };
+
+    window.setSelectMode = (mode) => {
+      state.selectMode = mode;
+      document.getElementById("modePoint").classList.toggle("active", mode === "point");
+      document.getElementById("modeBox").classList.toggle("active", mode === "box");
+      document.getElementById("boxSliders").classList.toggle("show", mode === "box");
+      document.getElementById("lblSelMode").textContent = mode === "point" ? "1 Titik" : "Kotak Area";
+      if (mode === "box") syncBoxSliders();
+      updateSelectionVisuals(); updateTelemetryPanel();
+    };
+
+    window.setCurtainAxis = (ax) => {
+      state.curtainAxis = ax;
+      document.getElementById("btnAxisLat").classList.toggle("active", ax === "lat");
+      document.getElementById("btnAxisLon").classList.toggle("active", ax === "lon");
+      const rng = document.getElementById("rngCurtain");
+      rng.max = ax === "lat" ? D.meta.ny - 1 : D.meta.nx - 1;
+      state.curtainIdx = Math.floor(rng.max / 2); rng.value = state.curtainIdx;
+      buildCurtain(); drawCrossSectionCanvas();
+    };
+
+    window.setCurtainPreset = (ax, val) => {
+      setCurtainAxis(ax);
+      const arr = ax === "lat" ? D.meta.lats : D.meta.lons;
+      let best = 0, md = 999;
+      arr.forEach((v, k) => { if (Math.abs(v - val) < md) { md = Math.abs(v - val); best = k; } });
+      state.curtainIdx = best; document.getElementById("rngCurtain").value = best;
+      buildCurtain(); drawCrossSectionCanvas();
+    };
+
+    window.setParticleColor = (mode) => {
+      state.particleColor = mode;
+      ["colSpd", "colB4", "colTmp"].forEach((id) => document.getElementById(id).classList.remove("active"));
+      document.getElementById(mode === "speed" ? "colSpd" : mode === "b4" ? "colB4" : "colTmp").classList.add("active");
+    };
+
+    window.flyCamera = (preset, btn) => {
+      document.querySelectorAll(".cam-btn").forEach((b) => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      const map = {
+        overview: { pos: [18, 68, 92], tgt: [0, -5, 0] },
+        dampier:  { pos: [6, 26, 42],  tgt: [-2, -4, 8] },
+        sagawin:  { pos: [28, 22, 65], tgt: [16, -4, 38] },
+        kri:      { pos: [15, 18, 28], tgt: [6, -3, 6] },
+        top:      { pos: [0, 125, 2],  tgt: [0, 0, 0] },
+      };
+      const c = map[preset] || map.overview;
+      camera.position.set(...c.pos); controls.target.set(...c.tgt); controls.update();
+    };
+
+    window.setTempo = (t, btn) => {
+      state.tempo = t;
+      document.querySelectorAll(".tempo-btn").forEach((b) => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+    };
+
+    function bindEvents() {
+      document.getElementById("selVar").addEventListener("change", (e) => {
+        state.variable = e.target.value;
+        buildOceanLayers(); buildCurtain(); updateTelemetryPanel();
+      });
+      document.getElementById("rngDepth").addEventListener("input", (e) => {
+        state.depthM = parseInt(e.target.value, 10);
+        document.getElementById("lblDepth3D").textContent = `${state.depthM} m`;
+        buildOceanLayers(); update3DArrows(); updateTelemetryPanel();
+      });
+      document.getElementById("rngOpac").addEventListener("input", (e) => {
+        state.opacity = parseFloat(e.target.value);
+        document.getElementById("lblOpac").textContent = `${Math.round(state.opacity * 100)}%`;
+        buildOceanLayers();
+      });
+      document.getElementById("chkGridLines").addEventListener("change", (e) => { state.showGridLines = e.target.checked; buildOceanLayers(); });
+      document.getElementById("chkArrows").addEventListener("change", (e) => { state.showArrows = e.target.checked; update3DArrows(); });
+      document.getElementById("chkFlow").addEventListener("change", (e) => { state.showFlow = e.target.checked; });
+      document.getElementById("chkLabels").addEventListener("change", (e) => { state.showLabels = e.target.checked; });
+      document.getElementById("chkCurtain").addEventListener("change", (e) => { state.showCurtain = e.target.checked; buildCurtain(); });
+      document.getElementById("rngCurtain").addEventListener("input", (e) => { state.curtainIdx = parseInt(e.target.value, 10); buildCurtain(); drawCrossSectionCanvas(); });
+      document.getElementById("rngExag").addEventListener("input", (e) => {
+        state.exag = parseInt(e.target.value, 10);
+        document.getElementById("lblExag").innerHTML = `${state.exag}&times;`;
+        buildTerrain(); buildOceanLayers(); buildCurtain(); update3DArrows(); updateSelectionVisuals();
+      });
+
+      const onBoxChange = () => {
+        let j0 = parseInt(document.getElementById("rngLonMin").value, 10);
+        let j1 = parseInt(document.getElementById("rngLonMax").value, 10);
+        let i0 = parseInt(document.getElementById("rngLatMin").value, 10);
+        let i1 = parseInt(document.getElementById("rngLatMax").value, 10);
+        if (j0 >= j1) j1 = Math.min(D.meta.nx - 1, j0 + 2);
+        if (i0 >= i1) i1 = Math.min(D.meta.ny - 1, i0 + 2);
+        state.boxJ0 = j0; state.boxJ1 = j1; state.boxI0 = i0; state.boxI1 = i1;
+        syncBoxSliders(); updateSelectionVisuals(); updateTelemetryPanel();
+      };
+      ["rngLonMin", "rngLonMax", "rngLatMin", "rngLatMax"].forEach((id) => document.getElementById(id).addEventListener("input", onBoxChange));
+
+      document.getElementById("rngMonth").addEventListener("input", (e) => {
+        state.month = parseInt(e.target.value, 10);
+        document.getElementById("lblMonthBar").textContent = D.seasonal.months[state.month];
+        buildOceanLayers(); buildCurtain(); updateTelemetryPanel();
+      });
+      document.getElementById("rngDay").addEventListener("input", (e) => {
+        state.day = parseInt(e.target.value, 10);
+        const phase = (state.day >= 13 && state.day <= 17) || state.day <= 2 || state.day >= 29 ? "Purnama" : "Perbani";
+        document.getElementById("lblDayBar").textContent = `Tgl ${state.day} (${phase})`;
+        update3DArrows(); updateTelemetryPanel();
+      });
+      document.getElementById("rngHour").addEventListener("input", (e) => {
+        state.hour = parseFloat(e.target.value);
+        update3DArrows();
+        if (state.variable === "current") { buildOceanLayers(); buildCurtain(); }
+        updateTelemetryPanel();
+      });
+      document.getElementById("btnPlay").addEventListener("click", () => {
+        state.playing = !state.playing;
+        document.getElementById("btnPlay").innerHTML = state.playing ? "&#9646;&#9646; Jeda" : "&#9654; Putar";
+      });
+    }
+
+    let frameCnt = 0;
+    function animate() {
+      requestAnimationFrame(animate);
+      if (state.playing) {
+        state.hour += 0.04 * state.tempo;
+        if (state.hour >= 24.0) {
+          state.hour -= 24.0;
+          state.month = (state.month + 1) % 12;
+          document.getElementById("rngMonth").value = state.month;
+          document.getElementById("lblMonthBar").textContent = D.seasonal.months[state.month];
+        }
+        document.getElementById("rngHour").value = state.hour.toFixed(1);
+      }
+      const hh = Math.floor(state.hour), mm = Math.floor((state.hour - hh) * 60);
+      document.getElementById("lblHourBar").textContent = `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")} WIT`;
+
+      stepParticles();
+      if (++frameCnt % 6 === 0) update3DArrows();
+      if (frameCnt % 30 === 0) {
+        if (state.variable === "current" || state.variable === "dhw") buildOceanLayers();
+        updateTelemetryPanel();
+      }
+
+      controls.update();
+      updatePlaceLabels();
+      renderer.render(scene, camera);
+    }
+
+    fetch("data_3d_cockpit.json", { cache: "no-store" })
+      .then((r) => { if (!r.ok) throw new Error("data_3d_cockpit.json tidak ditemukan"); return r.json(); })
+      .then((json) => {
+        D = json;
+        initThree();
+        bindEvents();
+        updateTelemetryPanel();
+      })
+      .catch((err) => {
+        alert("Gagal memuat data 3D v2: " + err.message + "\nJalankan: python webgis_3d/01_generate_3d_cockpit_data.py");
+      });
+  </script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+label,n_cells,pct_area,h_mean_m,U_max_mean_ms,sh_mean,gamma_m2_median,sst_p24_mean_C,dhw_2024_mean,dhw_2016_mean
+"Arus Kuat Pengaduk (Ambang/Selat, log10(h/U³) < 2,7)",2795,32.138,80.446,1.101,1.759,2.739,30.003,7.681,1.975
+"Arus Kuat Advektif (Alur Dalam, log10(h/U³) ≥ 2,7)",1245,14.315,181.396,0.473,3.168,2.853,30.023,6.922,2.256
+"Perairan Tenang / Laguna Berlapis (U_max < 0,35 m/s)",4657,53.547,336.801,0.188,4.555,1.931,30.089,8.374,2.535
